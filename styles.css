@@ -183,10 +183,10 @@ main {
 
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 0.92fr) minmax(480px, 1.08fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
   align-items: center;
   gap: 68px;
-  min-height: min(780px, calc(100vh - 92px));
+  min-height: 0;
   padding: 54px 0 82px;
 }
 
@@ -203,8 +203,13 @@ p {
   padding-left: 0;
 }
 
-.hero-copy::before {
-  display: none;
+.portrait {
+  justify-self: center;
+  width: min(100%, 400px);
+  height: auto;
+  aspect-ratio: 4 / 5;
+  border-radius: 20px;
+  box-shadow: var(--shadow-tight);
 }
 
 .eyebrow,
@@ -632,6 +637,20 @@ h3 {
   object-fit: cover;
 }
 
+.gradepath-media {
+  display: grid;
+  height: 300px;
+  place-items: start center;
+  padding: 24px 20px 0;
+  background: #e9edf4;
+}
+
+.gradepath-media img {
+  width: min(100%, 178px);
+  border: 5px solid #161922;
+  border-radius: 26px;
+}
+
 .isg-media {
   display: flex;
   min-height: 300px;
@@ -776,6 +795,11 @@ footer a {
     gap: 34px;
     min-height: 0;
     padding-top: 42px;
+  }
+
+  .portrait {
+    width: min(100%, 340px);
+    justify-self: start;
   }
 
   .hero-proof {
