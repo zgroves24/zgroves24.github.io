@@ -274,11 +274,9 @@ export function campus(redraw){
   return p
 }
 
-export function atlas(redraw){
+export function atlas(redraw,tex){
   const p=new T.Group(),earth=new T.Group(),R=3,rad=pi/180
   p.add(earth)
-  const tex=new T.TextureLoader().load('./assets/orbit/night.webp',redraw)
-  tex.anisotropy=8
   const mat=new T.ShaderMaterial({uniforms:{night:{value:tex}},
     vertexShader:`varying vec2 v;varying vec3 n,e;
     void main(){v=uv;n=normalMatrix*normal;vec4 point=modelViewMatrix*vec4(position,1.);e=-point.xyz;gl_Position=projectionMatrix*point;}`,

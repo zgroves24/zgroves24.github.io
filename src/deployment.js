@@ -1,3 +1,4 @@
+import {indexed} from './geometry.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -31,7 +32,7 @@ function openHull(ship){
 function fabrication(parent){
   const bins=new Map()
   function add(geo,material,x,y,z,angle=0,tilt=0){
-    const g=geo.index?geo.toNonIndexed():geo
+    const g=indexed(geo)
     g.rotateZ(tilt);g.rotateY(angle);g.translate(x,y,z)
     if(!bins.has(material))bins.set(material,[])
     bins.get(material).push(g)

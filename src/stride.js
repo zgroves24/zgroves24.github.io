@@ -247,6 +247,7 @@ export function stride(redraw){
     pause(true);return Math.round(rightPeak.angle)
   }
   p.userData.playing=()=>playing
+  p.userData.settled=()=>paired?spread>.999:Math.abs(points.uniforms.burst.value-Number(expanded))<.001
   p.userData.animate=(t,e,progress,dt,still)=>{
     if(paired){renderPair(e,still);return}
     if(playing)phase=(phase+dt*.56)%1
@@ -272,10 +273,12 @@ export function stride(redraw){
     uni.time.value=t
     uni.burst.value+=((expanded?1:0)-uni.burst.value)*e
     rig.visible=uni.burst.value>.15
-    slider.value=phase*1000;readout.textContent=Math.round(flex(joints))+'°'
-    left.textContent=Math.round(flex(joints,5))+'°'
-    other.setAttribute('cx',phase*320);other.setAttribute('cy',72-flex(joints,5))
-    marker.setAttribute('cx',phase*320);marker.setAttribute('cy',72-flex(joints))
+    const a=flex(joints),b=flex(joints,5)
+    slider.value=phase*1000
+    if(readout.textContent!==deg(a))readout.textContent=deg(a)
+    if(left.textContent!==deg(b))left.textContent=deg(b)
+    other.setAttribute('cx',phase*320);other.setAttribute('cy',72-b)
+    marker.setAttribute('cx',phase*320);marker.setAttribute('cy',72-a)
     cursor.setAttribute('transform','translate('+phase*320+' 0)')
   }
   return p

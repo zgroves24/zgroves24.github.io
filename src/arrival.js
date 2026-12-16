@@ -184,16 +184,28 @@ export function createOrbit(camera,request,map){
     settled:{value:0},portrait:{value:0},clock:{value:0},grain:{value:noiseMap()},night:{value:map}}
   const sky=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     vertexShader:'varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,1.,1.);}',
-    fragmentShader:space,uniforms,depthWrite:false,depthTest:false
+    fragmentShader:space,uniforms,depthWrite:false
   }))
-  sky.frustumCulled=false;sky.renderOrder=-100
+  // Draw opaque vehicles first, then Earth, then only the uncovered sky.
+  // The sphere sets the apparent horizon, not the distance to the ground.
+  // Reserve a far depth for it so the stack and transparent plume stay
+  // in front even when the tracking camera backs away in portrait.
+  sky.frustumCulled=false;sky.renderOrder=101
   const planet=new T.Group()
-  planet.add(new T.Mesh(new T.SphereGeometry(R,256,160),new T.ShaderMaterial({
+  const globe=new T.Mesh(new T.SphereGeometry(R,192,120),new T.ShaderMaterial({
     vertexShader:`
       varying vec2 v; varying vec3 view;
-      void main(){v=uv;vec4 p=modelViewMatrix*vec4(position,1.);view=p.xyz;gl_Position=projectionMatrix*p;}`,
+      void main(){
+        v=uv;
+        vec4 p=modelViewMatrix*vec4(position,1.);
+        view=p.xyz;
+        gl_Position=projectionMatrix*p;
+        gl_Position.z=.99996*gl_Position.w;
+      }`,
     fragmentShader:terrain,uniforms
-  })))
+  }))
+  globe.renderOrder=100
+  planet.add(globe)
   const craft=satellite(),unfold=hinges(craft)
   // Use the cells' thin glass coating to catch a long reflection of the
   // horizon. The glint follows the panel normal as each array unfolds.

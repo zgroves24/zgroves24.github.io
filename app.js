@@ -692,7 +692,7 @@ function fallback(){
   else render()
 }
 render()
-import('./assets/orbit/stage.js?v=12').then(({createStage})=>{
+import('./assets/orbit/stage.js?v=13').then(({createStage})=>{
   stage=createStage($('#space'),model,mobile,reduced,reader,fallback)
   if(!round)stage.show(index)
   if(index===8)stage.role(role)

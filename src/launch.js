@@ -1,3 +1,4 @@
+import {indexed} from './geometry.js'
 import {bayApproach,orbitalEntry} from './flight-path.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -9,7 +10,7 @@ function bake(group){
   const local=group.matrixWorld.clone().invert()
   group.traverse(part=>{
     if(!part.isMesh)return
-    const g=part.geometry.index?part.geometry.toNonIndexed():part.geometry
+    const g=indexed(part.geometry)
     g.applyMatrix4(new T.Matrix4().multiplyMatrices(local,part.matrixWorld))
     if(!bins.has(part.material))bins.set(part.material,[])
     bins.get(part.material).push(g)
@@ -87,7 +88,10 @@ function plume(vacuum=false){
         plasma+=vec3(.65,.51,.24)*smoothstep(.69,.98,temp);
         c=mix(c,plasma,cold)*core*1.33;
         c+=mix(vec3(1.,.33,.047),vec3(.08,.32,.95),cold)*exp(-3.8*x)*(.67+turbulence*.4);
-        gl_FragColor=vec4(c,(1.-smoothstep(.54,1.,y))*(1.-smoothstep(.55,1.,x)));
+        // Only the nozzle core should start at a hard edge.
+        float throat=1.-smoothstep(.115,.18,x);
+        float base=mix(throat,1.,smoothstep(0.,.13,y));
+        gl_FragColor=vec4(c,base*(1.-smoothstep(.54,1.,y))*(1.-smoothstep(.55,1.,x)));
       }`})
   const geometry=new T.PlaneGeometry(43,49)
   geometry.translate(0,-24.5,0)

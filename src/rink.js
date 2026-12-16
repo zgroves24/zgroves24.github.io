@@ -1,3 +1,4 @@
+import {indexed} from './geometry.js'
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -33,7 +34,7 @@ function glow(parent,map,x,y,z,w,h,color,opacity){
 }
 
 // A planar second view of the rink broken up by blade grooves and cloudy ice.
-function surface(scene,rand){
+function surface(scene,rand,compact){
   const grooves=texture(1536,1536,(c,w,h)=>{
     c.fillStyle='#99aabd';c.fillRect(0,0,w,h)
     for(let i=0;i<18000;i++){
@@ -80,7 +81,7 @@ function surface(scene,rand){
       gl_FragColor=vec4(col+vec3(.06,.09,.12)*ice,1.);
       #include <colorspace_fragment>
     }`}
-  const floor=new Reflector(new T.PlaneGeometry(32,56),{textureWidth:640,textureHeight:448,multisample:0,shader})
+  const floor=new Reflector(new T.PlaneGeometry(32,56),{textureWidth:compact?384:640,textureHeight:compact?320:448,multisample:0,shader})
   floor.rotation.x=-PI/2
   scene.add(floor)
 }
@@ -139,14 +140,29 @@ function arena(scene,flare,rand){
     }
   }
   seats.count=count;scene.add(seats)
+  // Camera-facing light halos, including in the reflected view. A single
+  // batch replaces 36 separate sprites in each pass.
+  const halos=[]
+  function halo(x,y,z,w,h,color,opacity){
+    const g=new T.PlaneGeometry(w,h)
+    const tint=new T.Color(color)
+    const c=new T.BufferAttribute(new Float32Array(16),4)
+    const centers=new T.BufferAttribute(new Float32Array(12),3)
+    for(let i=0;i<4;i++){
+      c.setXYZW(i,tint.r,tint.g,tint.b,opacity)
+      centers.setXYZ(i,x,y,z)
+    }
+    g.setAttribute('centerPoint',centers);g.setAttribute('color',c)
+    halos.push(g)
+  }
   for(let i=-4;i<=4;i++){
     const x=i*2.6
     for(const z of [-6.12,-5.2]){
       const y=z===-6.12?2.79:4.58
       box(fixed,steel,x,y,z,1.64,.2,.3)
       for(let k=-4;k<=4;k++)box(fixed,lamp,x+k*.174,y,z+.16,.146,.108,.06)
-      glow(scene,flare,x,y,z+.25,3.9,1.58,0xaedbff,.98)
-      glow(scene,flare,x,y,z+.25,6.7,.19,0x97c5ff,.7)
+      halo(x,y,z+.25,3.9,1.58,0xaedbff,.98)
+      halo(x,y,z+.25,6.7,.19,0x97c5ff,.7)
     }
     for(const y of [3.1,3.42])box(fixed,steel,x,y,-9.56,2.6,.047,.06)
     for(let k=0;k<4;k++)box(fixed,steel,x-1+k*.6,3.26,-9.56,.047,.72,.05).rotation.z=k%2?.99:-.99
@@ -156,6 +172,15 @@ function arena(scene,flare,rand){
       box(fixed,led,x,1.22,-4.3,1.85,.028,.02)
     }
   }
+  const bloom=new T.MeshBasicMaterial({...additive,map:flare,vertexColors:true})
+  bloom.onBeforeCompile=shader=>{
+    shader.vertexShader='attribute vec3 centerPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+      vec4 mvPosition=modelViewMatrix*vec4(centerPoint,1.);
+      mvPosition.xy+=position.xy;
+      gl_Position=projectionMatrix*mvPosition;
+    `)
+  }
+  mesh(scene,mergeGeometries(halos),bloom).frustumCulled=false
   // Beams and uplights over the end zone.
   for(let j=0;j<6;j++){
     const z=-11+j*3.8
@@ -218,6 +243,37 @@ function goal(scene){
   }
 }
 
+// Each group moves as one rigid piece. Store the original linear color,
+// roughness and metalness on the vertices so even the tape and mask can
+// share a draw without losing the difference between steel and fabric.
+const gear=new T.MeshStandardMaterial({vertexColors:true})
+gear.onBeforeCompile=shader=>{
+  shader.vertexShader='attribute vec2 finish; varying vec2 vFinish;\n'+shader.vertexShader.replace(
+    '#include <color_vertex>','#include <color_vertex>\n vFinish=finish;')
+  shader.fragmentShader='varying vec2 vFinish;\n'+shader.fragmentShader
+    .replace('#include <roughnessmap_fragment>','float roughnessFactor=vFinish.x;')
+    .replace('#include <metalnessmap_fragment>','float metalnessFactor=vFinish.y;')
+}
+function batch(group){
+  const pieces=[]
+  for(const o of [...group.children]){
+    if(!o.isMesh)continue
+    const g=indexed(o.geometry),m=o.material
+    o.updateMatrix();g.applyMatrix4(o.matrix)
+    const n=g.attributes.position.count
+    g.deleteAttribute('uv')
+    const colors=new T.BufferAttribute(new Float32Array(n*3),3)
+    const finish=new T.BufferAttribute(new Uint8Array(n*2),2,true)
+    for(let i=0;i<n;i++){
+      colors.setXYZ(i,m.color.r,m.color.g,m.color.b)
+      finish.setXY(i,m.roughness,m.metalness)
+    }
+    g.setAttribute('color',colors);g.setAttribute('finish',finish)
+    pieces.push(g);group.remove(o)
+  }
+  mesh(group,mergeGeometries(pieces),gear)
+}
+
 function equipment(scene){
   const rubber=paint(0x10131a,.56,.02),graphite=paint(0x131922,.33,.5),tape=paint(0x1d2330,.9,.05),ivory=paint(0xfff8e5)
   const puck=new T.Group(),stick=new T.Group()
@@ -244,6 +300,8 @@ function equipment(scene){
     const dist=.065+i*.022
     box(shaft,i?ivory:paint(0xe31839),0,dist-1.12,0,.034,i?.006:.023,.029,.001)
   }
+  for(const stripe of [...shaft.children])stick.attach(stripe)
+  batch(stick)
   scene.add(puck,stick)
   return {puck,stick}
 }
@@ -262,8 +320,9 @@ function createKeeper(scene,flare){
     const o=mesh(group,new T.SphereGeometry(1,24,16),mat,x,y,z)
     o.scale.set(w,h,d);return o
   }
+  const delta=new V()
   function connect(obj,a,b){
-    const delta=b.clone().sub(a)
+    delta.subVectors(b,a)
     obj.position.copy(a)
     obj.quaternion.setFromUnitVectors(up,delta.normalize())
     obj.scale.y=a.distanceTo(b)
@@ -284,18 +343,6 @@ function createKeeper(scene,flare){
     geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
     geo.setIndex(idx);geo.computeVertexNormals()
     return mesh(parent,geo,mat)
-  }
-  function batch(group){
-    const bins=new Map()
-    for(const o of [...group.children]){
-      if(!o.isMesh)continue
-      const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()
-      g.deleteAttribute('uv')
-      o.updateMatrix();g.applyMatrix4(o.matrix)
-      if(!bins.has(o.material))bins.set(o.material,[])
-      bins.get(o.material).push(g);group.remove(o)
-    }
-    for(const [m,geos] of bins)mesh(group,mergeGeometries(geos),m)
   }
   const collect=()=>{
     const g=new T.Group()
@@ -486,7 +533,7 @@ function createKeeper(scene,flare){
   return {pose,stop}
 }
 
-export function createRink(env){
+export function createRink(env,compact){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(27,1,.025,65)
   scene.background=new T.Color(0x070f1c)
   scene.environment=env;scene.environmentIntensity=.42
@@ -503,7 +550,7 @@ export function createRink(env){
   scene.add(sun,new T.HemisphereLight(0xcfedff,0xc4caff,.82))
   const rim=new T.DirectionalLight(0xc1dbff,2.3)
   rim.position.set(2,4,-4);scene.add(rim)
-  surface(scene,rand);arena(scene,flare,rand)
+  surface(scene,rand,compact);arena(scene,flare,rand)
   const flex=goal(scene)
   const {puck,stick}=equipment(scene)
   const shadow=mesh(scene,new T.PlaneGeometry(.23,.22),new T.MeshBasicMaterial({map:flare,color:0x060c1a,transparent:true,depthWrite:false}))

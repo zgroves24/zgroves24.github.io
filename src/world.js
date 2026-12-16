@@ -78,7 +78,7 @@ function landscape(world){
     }`
   })
   const dome=mesh(new T.SphereGeometry(2750,40,26),sky,0,0,0,world)
-  dome.renderOrder=-2
+  dome.renderOrder=100
   const water=new T.ShaderMaterial({
     uniforms,
     vertexShader:`varying vec3 v;void main(){v=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);}`,

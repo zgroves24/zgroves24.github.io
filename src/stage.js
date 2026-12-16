@@ -14,7 +14,9 @@ const entries=[null,[.72,.19,.12,-1.5,.86,890],[0,0,0,0,.99,880],[-.47,0,0,-1.3,
 const factories=[null,phone,stride,campus,card,atlas,null,null,null]
 export function createStage(canvas,handle,mobile,reduced,reader,lost){
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
+  const handheld=matchMedia('(pointer:coarse) and (hover:none)')
+  const compact=()=>mobile.matches||handheld.matches
+  renderer.shadowMap.type=T.PCFSoftShadowMap
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(30,1,1,90)
   camera.position.z=26
   scene.environment=skybox()
@@ -26,13 +28,21 @@ export function createStage(canvas,handle,mobile,reduced,reader,lost){
     const lamp=new T.DirectionalLight(color,intensity)
     if(x===4){
       lamp.castShadow=true
-      lamp.shadow.mapSize.set(1536,1536)
+      const size=compact()?1024:1536
+      lamp.shadow.mapSize.set(size,size)
       Object.assign(lamp.shadow.camera,{left:-5,right:5,bottom:-5,top:5,near:.2,far:19})
       lamp.shadow.normalBias=.006;lamp.shadow.bias=-.00018
     }
     lights.push(lamp);lamp.position.set(x,y,z);scene.add(lamp)
   }
   scene.add(new T.HemisphereLight(0xd5e7ff,0x855f4b,.55))
+  // The tower, trees and their key light rotate together. Cache one
+  // shadow pass in model coordinates, then reproject it as the user turns
+  // the scene. The bells, moving dust and ripples never cast shadows.
+  const keyLight=lights[0],shadow=keyLight.shadow,defaultTarget=keyLight.target
+  const localShadow=new T.Matrix4(),inverse=new T.Matrix4(),up=new T.Vector3(0,1,0)
+  let shadowCached=false
+  shadow.autoUpdate=false
   const models=[]
   let flight,game,paused=false,gameTime=0
   let rink,studio
@@ -43,11 +53,11 @@ export function createStage(canvas,handle,mobile,reduced,reader,lost){
   // of shader compilation alone shouldn't lower the resolution.
   let quality=1,slow=0,fast=0
   function adapt(ms){
-    if(!game&&!onPad()&&index!==0)return
     if(ms>250||ms<14||paused||reduced.matches)return
-    slow=ms>30?slow+1:Math.max(0,slow-1)
+    // Include repeated missed vsyncs on 90/120 Hz devices as well.
+    slow=ms>23?slow+1:Math.max(0,slow-1)
     fast=ms<19?fast+1:0
-    if(slow>=16&&quality>.65){
+    if(slow>=10&&quality>.65){
       quality=Math.max(.65,quality-.15);slow=fast=0;resize()
     }else if(fast>=150&&quality<1){
       quality=Math.min(1,quality+.1);fast=slow=0;resize()
@@ -56,13 +66,15 @@ export function createStage(canvas,handle,mobile,reduced,reader,lost){
   const inClub=()=>index===3&&canvas.parentElement?.id==='club-tower'
   const request=()=>{if(!frame&&!dead&&!document.hidden&&(reader.hidden||inClub()))frame=requestAnimationFrame(tick)}
   function resize(){
-    const w=canvas.clientWidth,h=canvas.clientHeight,small=mobile.matches
+    const w=canvas.clientWidth,h=canvas.clientHeight,small=compact()
     if(!w||!h)return
     // Keep the reflection pass and the sky shader within a mobile GPU budget.
-    const budget=game?(small?1250000:2600000):3900000
+    const full=game||onPad()||index===0||index===8
+    const budget=full?(small?900000:2600000):(small?1450000:3900000)
     const ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(budget/(w*h)))*quality
-    if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio)
-    if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))renderer.setSize(w,h,false)
+    if(renderer.getPixelRatio()!==ratio||canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio)){
+      renderer.setDrawingBufferSize(w,h,ratio)
+    }
     if(game||!index||index>=7||onPad()||(!inClub()&&(!reader.hidden||document.body.dataset.mode!=='scene'))){request();return}
     const c=canvas.getBoundingClientRect(),r=inClub()?c:handle.getBoundingClientRect()
     const x=r.left+r.width/2-c.left,y=r.top+r.height/2-c.top
@@ -77,24 +89,32 @@ export function createStage(canvas,handle,mobile,reduced,reader,lost){
   // Exercise the actual screen shaders (including normally hidden meshes)
   // before ignition. The next pad draw overwrites this miniature viewport
   // in the same frame. No render target or extra canvas is allocated.
-  let flightReady=false,nightReady=false,pendingLift,night
+  // Spread cold shader compilation across pad frames. Never warm up mid-flight.
+  const samples=[0,.6,1,4,5.5,6.6,8.3,10.8,13.2,15,19.6,20.2]
+  let prepared=0,nightReady=false,pendingLift,night
   function earthTexture(){
     if(!night){
-      night=new T.TextureLoader().load('./assets/orbit/night.webp',request)
+      // Both the atlas and flight sample the same GPU texture and mip chain.
+      const small=compact()||renderer.capabilities.maxTextureSize<6144
+      const file=small?'night-mobile.webp':'night.webp'
+      night=new T.TextureLoader().load('./assets/orbit/'+file,request)
       night.wrapS=T.RepeatWrapping
-      night.anisotropy=4
+      night.anisotropy=small?2:4
     }
     return night
   }
   function prepareFlight(){
-    if(flightReady&&(nightReady||!night.image))return
+    if(flight.active()||nightReady)return
+    if(prepared===samples.length&&!night.image)return
     const box=renderer.getViewport(new T.Vector4())
     renderer.setViewport(0,0,96,60)
     try{
-      const samples=flightReady?[8.3,15,20.2]:[0,.6,1,4,5.5,6.6,8.3,10.8,13.2,15,19.6,20.2]
-      for(const sec of samples)flight.draw(renderer,time,0,false,sec)
-      nightReady=!!night.image
-      flightReady=true
+      const end=Math.min(prepared+2,samples.length)
+      while(prepared<end)flight.draw(renderer,time,0,false,samples[prepared++])
+      if(prepared===samples.length&&night.image){
+        renderer.initTexture(night)
+        nightReady=true
+      }
     }finally{
       renderer.setViewport(box)
     }
@@ -126,7 +146,7 @@ export function createStage(canvas,handle,mobile,reduced,reader,lost){
       if(onPad()&&!still)prepareFlight()
       // A cold deep link may reach the pad before Earth has decoded.
       // Keep ignition, the engine cue and the flight clock together.
-      if(pendingLift&&(nightReady||now>=pendingLift.deadline)){
+      if(pendingLift&&(nightReady||still||now>=pendingLift.deadline)){
         flight.lift()
         pendingLift.ignition?.()
         pendingLift=null
@@ -153,11 +173,23 @@ export function createStage(canvas,handle,mobile,reduced,reader,lost){
     active.userData.animate?.(time,still?1:ease*.55,t,dt,still)
     if(active.userData.failed){dead=true;canvas.hidden=true;lost();return}
     if(active.userData.loading){renderer.clear();start=now;return}
-    const lens=camera
-    renderer.render(scene,lens)
-    active.userData.project?.(lens)
+    if(index===3){
+      if(!shadowCached)shadow.needsUpdate=true
+      else{
+        active.updateWorldMatrix(true,false)
+        shadow.matrix.multiplyMatrices(localShadow,inverse.copy(active.matrixWorld).invert())
+      }
+    }
+    renderer.render(scene,camera)
+    if(index===3&&!shadowCached){
+      localShadow.multiplyMatrices(shadow.matrix,active.matrixWorld)
+      shadowCached=true
+    }
+    active.userData.project?.(camera)
     document.body.classList.add('ready')
-    if(!still||active.userData.playing?.())request()
+    const settled=index===2&&!active.userData.playing()&&t===1&&active.userData.settled()
+      &&Math.abs(targetY-yaw)+Math.abs(targetX-pitch)+Math.abs(targetZoom-zoom)<.0001
+    if((!still&&!settled)||active.userData.playing?.())request()
   }
   function reset(){
     if(!index)flight?.reset()
@@ -176,7 +208,8 @@ export function createStage(canvas,handle,mobile,reduced,reader,lost){
     }
     document.body.classList.remove('ready')
     index=i
-    if(i!==0&&i!==6){quality=1;slow=fast=0}
+    renderer.shadowMap.enabled=i===3
+    quality=1;slow=fast=0
     if(active?.isObject3D)spin.remove(active)
     leave()
     drag=null
@@ -186,7 +219,6 @@ export function createStage(canvas,handle,mobile,reduced,reader,lost){
       return
     }
     if(index===8){
-      earthTexture()
       studio??=createStudio(scene.environment,request)
       active=studio;studio.enter();resize();return
     }
@@ -198,10 +230,18 @@ export function createStage(canvas,handle,mobile,reduced,reader,lost){
       previous=performance.now()
       drag=null;resize();return
     }
-    active=models[i]??=factories[i](request)
+    active=models[i]??=factories[i](request,i===5?earthTexture():undefined)
     spin.add(active)
     active.rotation.set(...poses[i],'ZYX')
-    lights[0].position.set(4,6,5)
+    if(i===3){
+      active.add(keyLight)
+      keyLight.target=active
+      keyLight.position.set(4,6,5).applyAxisAngle(up,.21)
+    }else{
+      scene.add(keyLight)
+      keyLight.target=defaultTarget
+      keyLight.position.set(4,6,5)
+    }
     if(i===2)active.userData.open(false)
     lights[0].intensity=i===3?1.72:2.55
     lights[1].intensity=i===3?2.2:4.3
@@ -283,8 +323,10 @@ export function createStage(canvas,handle,mobile,reduced,reader,lost){
   }
   function startGame(done,cue){
     leave()
+    quality=1;slow=fast=0
+    renderer.shadowMap.enabled=false
     gameTime=0
-    game=rink??=createRink(scene.environment)
+    game=rink??=createRink(scene.environment,compact())
     game.enter('hockey',done,cue)
     paused=true
     previous=performance.now();resize();request()
