@@ -1,0 +1,174 @@
+/* Two entrances, photographed on campus and in the tunnel. */
+#cover{position:absolute;inset:0;z-index:-2;overflow:hidden;pointer-events:none;--x:0px;--y:0px;display:none}
+body:is([data-page=home],[data-page=ai-club]):not(.quad) #cover{display:block;background:#090c10}
+body:is([data-page=home],[data-page=ai-club]):not(.quad) :is(.stage,#model,#tools,.sky){display:none}
+#cover>div{position:absolute;inset:-2%;transform:translate(var(--x),var(--y))}
+#cover .rink-photo{background:url(assets/orbit/tunnel.webp) center 47%/cover no-repeat;left:26%;right:-13%;filter:contrast(1.12) saturate(1.18)}
+#cover .talk-photo{background:url(assets/orbit/presenting.webp) 66% 34%/cover no-repeat;left:13%;right:-4%;filter:brightness(1.32) contrast(1.09);clip-path:polygon(0 0,0 0,-25% 100%,0 100%);transition:clip-path .72s cubic-bezier(.18,.79,.23,1)}
+:is(body.alternate,body[data-page=ai-club]) #cover .talk-photo{clip-path:polygon(0 0,128% 0,100% 100%,0 100%)}
+#cover .haze{inset:0;transform:none;background:linear-gradient(90deg,#080b10 0%,#080b10 26%,#080b10de 35%,#080b1055 53%,#080b1000 69%),linear-gradient(0deg,#060b13f2 0%,transparent 26%,transparent 72%,#070c18d9 100%),linear-gradient(-70deg,#04090c8c,transparent 26%)}
+#cover .light{opacity:0;background:radial-gradient(ellipse at 68% 40%,#fff,#c2e3ff8f,transparent 72%);mix-blend-mode:screen}
+#home h1{font-stretch:77%;line-height:.823;font-size:min(10.6vw,16.3svh);letter-spacing:-.058em}
+#home h1 span{color:#fbf8ef;background:none;padding-block:.016em}
+#home h1 span+span{font-size:1.105em}
+#home p{margin-top:2.3em;max-width:34ch}
+#home .actions{gap:1.65em}
+#off-ice{font-weight:625;padding:.42em 0;border-bottom:1px solid #fff8}
+body[data-page=home] .shortcuts{font-size:.9em;color:#c2c9d4}
+body[data-page=home] #copy{width:51%}
+body:is([data-page=home],[data-page=hockey]){--accent:#ffb2b2}
+body.alternate{--accent:#9fddff}
+.start{clip-path:none;background:#f5f3ed;color:#10161c;border-radius:3px}
+.start:hover,.start:focus-visible{background:#a4e3ff}
+#home .start svg{fill:#b01538}
+#home .start:hover svg{fill:#08111a}
+#home .start,#hockey .start{background:#f8f5eb}
+#home .start:hover,#hockey .start:hover{background:#cd173a;color:white}
+#home .start:hover svg{fill:currentColor}
+#home .start,#off-ice{font-size:1.05em}
+body[data-page=ai-club] #copy p{max-width:34ch}
+body[data-page=ai-club].quad #cover{display:none}
+[data-page=campus] #club-shot{grid-area:1 / 2 / 8 / 3;align-self:center}
+#club-shot{display:flex;flex-direction:column;width:100%;gap:0;color:var(--accent)}
+#club-tower{display:block;position:relative;width:100%;height:min(65svh,46vw);background:radial-gradient(ellipse closest-side,#38465980,transparent)}
+#club-tower img{width:100%;height:100%;object-fit:contain}
+.ready #club-tower img{visibility:hidden}
+#club-label{font-weight:600;padding:.65em .1em;border-bottom:1px solid currentColor}
+#club-shot:hover #club-label{color:white}
+#club-shot:disabled{cursor:default;color:#bcc6cf}
+#club-shot:disabled #club-label{border:0}
+#content .code-link{margin-top:2em}
+body[data-scene="8"] #poster{inset:0;width:100%;height:100%;object-fit:cover}
+body[data-scene="8"] #tools{display:none}
+#isg h2{font-size:min(6.1vw,10.8svh);font-stretch:79%;line-height:.95}
+#isg .position{color:#addcf6;margin-top:2em;font-weight:600}
+#copy #intern-story{min-height:6em;margin-block:1.25em}
+#intern-steps{display:flex;gap:2em}
+#intern-steps button{border-bottom:2px solid transparent;min-height:38px}
+#intern-steps [aria-pressed=true]{color:var(--accent);border-color:currentColor}
+#rule-story h3{font-size:clamp(28px,3.3vw,70px);line-height:1.04;letter-spacing:-.043em;margin:.85em 0 0}
+#rule-story .actions{align-items:baseline}
+#gradepath.demonstrating>p,#gradepath.demonstrating>.actions{display:none}
+body.static[data-page=gradepath] #poster{height:64%;top:15%;width:49%;left:48%}
+body.static[data-page=gradepath] #tools :is(#homeScreen,#advance){display:flex!important}
+#skip-replay{position:absolute;right:4vw;bottom:12%;background:#07111bd9;padding:.8em 1.3em;color:white}
+#arcade:has(#break:not([hidden])) #skip-replay{display:none}
+#orbit #replay{min-height:36px}
+body[data-page=orbit] #tools{background:none;filter:drop-shadow(0 1px 3px #000)}
+#orbit :is(p,small){text-shadow:0 1px 6px #030915}
+#earlier,#forward{font-weight:590}
+#earlier:before,#forward:before{font-weight:480}
+@media(max-aspect-ratio:11/10),(max-width:830px){
+ #cover .rink-photo{inset:-2% -5% 32%;background-position:center 47%}
+ #cover .talk-photo{inset:-2% -6% 34%;background-position:80% 24%}
+ #cover .haze{background:linear-gradient(#020810d9 0%,transparent 16%,transparent 38%,#070b12c4 56%,#070b12 68%)}
+ body:is([data-page=home],[data-page=ai-club]):not(.quad) main{display:flex;align-items:end;padding-bottom:1.9svh}
+ body[data-page=home] #copy{width:100%}
+ #home h1{font-size:min(16vw,9.35svh);line-height:.837}
+ #home p{margin:1.35em 0;max-width:38ch}
+ #home .actions{gap:1.48em}
+ #home .start,#off-ice{font-size:.99em}
+ #home .start{padding:.8em 1.2em}
+ #ai-club .actions{gap:1.1em;font-size:.95em}
+ #isg h2{font-size:min(10.3vw,6.4svh);font-stretch:80%;max-width:13ch}
+ #isg h2 br{display:block}
+ #isg .position{margin-top:1em;font-size:.9em}
+ #copy #intern-story{min-height:5.4em;margin:.66em 0 0}
+ #intern-steps{gap:1.45em;font-size:.92em}
+ #rule-story h3{font-size:1.62em}
+ body.static[data-page=gradepath] #poster{height:44%;top:35%;width:100%;left:0}
+}
+@media(max-height:700px) and (max-width:830px){
+ #home p{margin:.9em 0}
+ #home h1{font-size:13vw}
+ #cover .rink-photo{bottom:36%}
+ #isg h2{font-size:8.5vw}
+ #ai-club .actions{font-size:.84em}
+}
+#light-cut{position:fixed;inset:0;background:radial-gradient(ellipse at 70% 32%,#fff,#aad6fc8a,transparent 70%);opacity:0;pointer-events:none;z-index:6}
+body[data-page=gradepath]:has(.demonstrating) .stage{mask-image:linear-gradient(0deg,transparent 22%,#000 32%,#000 73%,transparent 87%)}
+body[data-page=gradepath]:has(.demonstrating) #tools{bottom:10.7%}
+body[data-page=gradepath]:has(.demonstrating) #screens{display:none}
+body[data-page=gradepath]:has(.demonstrating) #tools #hint{display:none}
+@media(max-width:830px),(max-aspect-ratio:11/10){
+ body[data-page=gradepath]:has(.demonstrating) .stage{mask-image:linear-gradient(0deg,transparent 10%,black 16%,black 46%,transparent 57%)}
+ body[data-page=gradepath]:has(.demonstrating) #rule-story .actions{gap:.8em;font-size:.96em}
+ body[data-page=gradepath]:has(.demonstrating) #tools{bottom:auto}
+}
+body[data-page=gradepath]:has(.demonstrating) #tools #screens{display:none}
+body[data-page=gradepath]:has(.demonstrating) #tools{min-height:2.7em}
+body[data-page=campus] #content h2{font-size:clamp(46px,5.1vw,105px)}
+body[data-page=campus] #content p{margin:.8em 0}
+#arcade:has(#skip-replay:not([hidden])) .guidance{visibility:hidden}
+#skip-replay{bottom:6%;z-index:1}
+
+/* Keep the navigation still while the scene underneath it changes. */
+@supports(view-transition-name:nav){
+ header{view-transition-name:masthead}
+ ::view-transition-group(masthead){animation-duration:.28s}
+ ::view-transition-old(root){animation:depart .31s var(--ease) both}
+ ::view-transition-new(root){animation:enter .44s var(--ease) both}
+ html.returning::view-transition-new(root){animation-name:return}
+ @keyframes depart{to{opacity:0;transform:translateX(-1.2vw) scale(.99)}}
+ @keyframes enter{from{opacity:0;transform:translateX(2.4vw)}}
+ @keyframes return{from{opacity:0;transform:translateX(-2.4vw)}}
+}
+#orbit h2 img{width:min(37vw,540px);height:auto;display:block;margin:0 0 .42em}
+#orbit .actions{gap:1.6em}
+#ai-club .primary{font-size:1.1em}
+#quad h2{font-size:min(7.7vw,13svh)}
+#quad #ring{color:var(--accent);font-weight:650}
+body[data-page=campus] #content .meeting{margin-bottom:1.42em}
+.meeting time{font-variant-numeric:tabular-nums;float:right;color:#b9d9ee}
+.meeting h3{display:inline;font-size:clamp(22px,2vw,36px);letter-spacing:-.04em}
+body[data-page=campus] #content .meeting p{font-size:clamp(16px,1.23vw,23px);margin:.4em 0 0}
+body[data-page=campus] #content .primary{margin-top:0}
+#content #club-shot{margin:0}
+
+#scoreboard{display:grid;align-items:center;grid-template-columns:auto 1fr auto;gap:.46em .8em;background:linear-gradient(95deg,#08111af5,#081729cc);backdrop-filter:blur(6px);padding:.62em .86em .74em;position:relative;font-size:clamp(16px,1.4vw,23px);min-width:14em;box-shadow:inset .21em 0 #ce3558}
+#markers{display:flex;gap:.31em}
+#markers i{display:block;width:.73em;height:.73em;border-radius:50%;border:1.5px solid #a6b7c8}
+#markers i[data-state=current]{background:#ffcc74;border-color:#ffcc74;box-shadow:0 0 .43em #ffae4685}
+#markers i[data-state=goal]{background:#73ecce;border-color:#73ecce}
+#markers i[data-state=miss]{border-color:#fea29a;background:linear-gradient(45deg,transparent 40%,#fea29a 42% 58%,transparent 60%)}
+#time-left{color:#bee5ff;font-size:1.17em;min-width:3.65ch;text-align:right}
+#scoreboard.urgent #time-left{color:#ffae91}
+#clock-track{height:3px;background:#ffffff33;position:absolute;inset:auto 0 0}
+#clock-track div{background:#b1dbfd;transform-origin:left;height:100%}
+.urgent #clock-track div{background:#ff976d}
+.round #roundName{font-size:.84em;padding-bottom:.28em;letter-spacing:.01em}
+.round #rink-score{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}
+#rink-feedback:not(:empty){background:#081629e6;padding:.43em .98em;display:inline-block;border-bottom:3px solid #b8dbf4}
+#arcade:has(#skip-replay:not([hidden])) #rink-feedback{border-color:#e74058}
+#arcade #skip-replay{z-index:1;bottom:6%}
+#break:not([hidden]){z-index:2}
+#break-caption{color:#b9daef}
+@media(max-width:830px),(max-aspect-ratio:11/10){
+ #orbit h2 img{width:min(67vw,360px)}
+ #orbit .actions{gap:1.16em;font-size:.96em}
+ #quad h2{font-size:min(13vw,8.8svh)}
+ #club-tower{height:clamp(215px,32svh,380px)}
+ #content #club-shot{margin-bottom:1.5em}
+ #scoreboard{font-size:14px;min-width:13em}
+ #arcade .hud{top:max(2.5svh,env(safe-area-inset-top))}
+ #arcade .readout{top:21%}
+ #break .actions{gap:1.26em}
+ #arcade .guidance{font-size:13px}
+}
+@media(max-width:360px){
+ #orbit .actions{font-size:.86em}
+ #copy #engineering p{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+}
+
+/* The orbital model also has a full-screen inspection view. */
+body.ready[data-page=orbit]:not(.detail) #large{display:flex;min-width:38px}
+body[data-page=orbit].detail #tools{background:#030a15ba;padding:0 1em}
+body[data-page=orbit]:not(.detail) #tools{bottom:7%}
+@media(max-aspect-ratio:11/10),(max-width:830px){
+ body[data-page=orbit]:not(.detail) #tools{bottom:auto}
+ body[data-page=orbit].detail #tools{gap:.8em}
+ body[data-page=orbit].detail #magnify{width:26vw}
+}

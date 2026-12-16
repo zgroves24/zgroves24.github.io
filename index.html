@@ -11,227 +11,280 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://zgroves24.github.io/">
   <meta property="og:image" content="https://zgroves24.github.io/assets/orbit/social.jpg">
-  <meta property="og:description" content="From building GradePath to captaining Alabama hockey. Explore five chapters in 3D.">
+  <meta property="og:description" content="From building GradePath to captaining Alabama hockey. My work on the ice and off it.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/orbit/zg.svg">
-  <link rel="preload" href="assets/orbit/inter.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/orbit/earth.webp" as="image">
-  <link rel="stylesheet" href="styles.css?v=26.12">
-  <script type="module" src="app.js?v=26.12"></script>
+  <link rel="preload" href="assets/orbit/archivo.woff2" as="font" type="font/woff2" crossorigin>
+
+  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="lab.css?v=10">
+  <link rel="stylesheet" href="story.css?v=10">
+  <script type="module" src="app.js?v=10"></script>
 </head>
-<body data-scene="0">
-  <div class="sky" aria-hidden="true"><div class="earth"></div><div class="glow"></div></div>
-  <div class="stage" aria-hidden="true"><img id="poster" src="assets/orbit/0.webp" alt=""><canvas id="space"></canvas></div>
+<body data-scene="7">
+  <div class="sky" aria-hidden="true"><div class="earth"></div><div class="atmosphere"></div></div>
+  <div id="cover" aria-hidden="true">
+    <div class="rink-photo"></div><div class="talk-photo"></div>
+    <div class="haze"></div>
+  </div>
+  <div class="stage" aria-hidden="true"><img id="poster" src="assets/orbit/tunnel.webp" fetchpriority="high" alt=""><canvas id="space"></canvas></div>
   <header>
-    <a class="brand" href="#orbit" aria-label="Zachary Groves home"><img src="assets/orbit/zg.svg" width="82" height="28" alt="ZG"></a>
+    <a class="brand" href="#home" aria-label="Zachary Groves home"><img src="assets/orbit/zg.svg" width="82" height="28" alt="ZG"></a>
     <nav aria-label="Main">
-      <a href="#orbit" aria-current="page">Overview</a>
-      <a href="#map">Map</a>
-      <a href="#work">Work</a>
+      <a href="#home">Home</a>
       <a href="#about">About</a>
+      <a href="#map">Places</a>
+      <a href="#work">Work</a>
       <a href="#contact">Contact</a>
     </nav>
-    <a class="resume" href="Zachary_Groves_AI_Focused_Resume.pdf" target="_blank" rel="noopener">Résumé <i data-icon="external"></i></a>
+    <div class="utility">
+      <button id="audio" aria-pressed="true" aria-label="Sound"><i aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i><span>Sound on</span></button>
+      <a class="resume" href="Zachary_Groves_AI_Focused_Resume.pdf?v=10" target="_blank" rel="noopener">Résumé</a>
+    </div>
   </header>
   <main>
     <div id="copy" aria-live="polite">
-      <section id="orbit">
-        <h1>Zachary<br>Groves<span>.</span></h1>
-        <p>Computer engineering at Alabama.<br>Founder of GradePath.</p>
+      <section id="orbit" hidden>
+        <h2><img src="assets/orbit/starlink.png" width="612" height="101" alt="Starlink"></h2>
+        <small>Redmond, Washington · Spring 2027</small>
+        <p>I’ll be joining the Starlink team at SpaceX as a Business Operations Intern.</p>
         <div class="actions">
-          <a class="primary" href="#gradepath">Explore my work <i data-icon="arrow"></i></a>
-          <a class="social" aria-label="GitHub" href="https://github.com/zgroves24"><i data-icon="github"></i></a>
-          <a class="social" aria-label="LinkedIn" href="https://www.linkedin.com/in/zachary-lyle-groves/"><i data-icon="linkedin"></i></a>
+          <a class="primary" href="#contact">Get in touch</a><a class="out" href="#work">My work</a><button class="out" id="replay">Replay launch</button>
         </div>
       </section>
       <section id="gradepath" hidden>
-        <h2>GradePath<span>.</span></h2>
-        <p>What do I need on the final to get an A? I built GradePath to answer that question using the grading weights in each course syllabus.</p>
-        <div class="actions"><a class="primary" href="#product">Try the calculator <i data-icon="arrow"></i></a>
-          <a class="out" href="https://www.gradepath.app/">Visit site <i data-icon="external"></i></a></div>
+        <h2 class="gp"><img src="assets/orbit/wordmark.webp" alt="GradePath"></h2>
+        <p>I got tired of going back through every syllabus to figure out what I needed on my finals. I built GradePath so I could see it all in one place.</p>
+        <div class="actions"><button id="rule" class="primary">A sample course</button><a class="out" href="#product">How I built it</a>
+          <a class="out" href="https://www.gradepath.app/">Visit site</a></div>
+        <div id="rule-story" hidden>
+          <h3 id="rule-title"></h3><p id="rule-text"></p>
+          <div class="actions"><button id="prev-step">Back</button><button id="next-step" class="primary"></button><button id="end-rule">Close</button></div>
+        </div>
       </section>
       <section id="engineering" hidden>
-        <h2>Engineering<span>.</span></h2>
-        <p>At ISG, I built a prototype that turned client research into draft proposals. At Alabama, I used a depth camera and Unreal Engine to study how people walk.</p>
-        <div class="actions"><a class="primary" href="#research">Explore a stride <i data-icon="arrow"></i></a><a class="out" href="#isg">ISG <i data-icon="arrow"></i></a></div>
+        <h2>Gait research</h2>
+        <p>Last spring I used a depth camera in Alabama’s rehab lab to record how people walked. I brought those movements into Unreal Engine to compare how much each knee bent.</p>
+        <div class="actions"><button class="primary" id="peak">Find peak bend</button><a class="out" href="#research">My research</a></div>
       </section>
       <section id="ai-club" hidden>
-        <h2>UA AI Club<span>.</span></h2>
-        <p>I lead the University of Alabama’s AI Club. We bring students across majors together to try AI tools and hear how people use them at work.</p>
-        <div class="actions"><a class="primary" href="#campus">Inside the club <i data-icon="arrow"></i></a></div>
+        <h2>UA AI Club</h2>
+        <p>I’m president of the AI Club at Alabama. Two of our speakers this fall were UA President Peter Mohler and Gill Haus, CIO of Consumer &amp; Community Banking at JPMorgan Chase.</p>
+        <div class="actions"><a class="primary" href="#campus">What we talked about</a></div>
       </section>
       <section id="hockey" hidden>
-        <h2>Alabama <br>Hockey<span>.</span></h2>
-        <p>My teammates elected me president and captain of Alabama’s ACHA Division III team. I help hire our coaches and manage a season budget of over $150,000.</p>
-        <div class="actions"><a class="primary" href="#team">Behind the season <i data-icon="arrow"></i></a></div>
+        <h2>Alabama <br>Hockey</h2>
+        <p>I moved from New Jersey to Tuscaloosa to study engineering and play hockey. I’m captain and president of Alabama’s ACHA Division III team. I helped hire our coaches and negotiate their contracts.</p>
+        <div class="actions"><a class="start" href="#shootout" data-game>Play breakaway</a><a class="out" href="#team">Behind the season</a></div>
+        <div id="collection" hidden><button id="edition"></button><button id="collect">Save card</button></div>
       </section>
       <section id="map" hidden>
-        <div id="places" aria-label="Places in my story">
-          <button aria-label="Woodcliff Lake, New Jersey">NJ</button><button aria-label="Tuscaloosa, Alabama">AL</button><button aria-label="Stamford, Connecticut">CT</button><button aria-label="Redmond, Washington">WA</button>
-        </div>
         <div id="stops">
           <article>
-            <h2>Woodcliff Lake<span>.</span></h2>
-            <p>I grew up in northern New Jersey. I headed south to study computer engineering at the University of Alabama and play college hockey.</p>
-            <div class="actions"><a class="primary" href="#hockey">Alabama Hockey <i data-icon="arrow"></i></a></div>
+            <small>Home &nbsp; / &nbsp; New Jersey</small>
+            <h2>Woodcliff Lake</h2>
+            <p>I grew up in northern New Jersey. I headed south for college and brought my hockey gear with me.</p>
           </article>
           <article hidden>
-            <h2>Tuscaloosa<span>.</span></h2>
-            <p>Every professor had a different way of calculating grades. I built GradePath to work from the syllabus. More than 500 people at Alabama have used it.</p>
-            <div class="actions"><a class="primary" href="#gradepath">Try GradePath <i data-icon="arrow"></i></a><a class="out" href="#ai-club">AI Club <i data-icon="arrow"></i></a></div>
+            <small>College &nbsp; / &nbsp; Alabama</small>
+            <h2>Tuscaloosa</h2>
+            <p>I came to Alabama to study engineering and play hockey. I ended up building GradePath here, too.</p>
           </article>
           <article hidden>
-            <h2>Stamford<span>.</span></h2>
-            <p>In summer 2026, I worked on a problem at ISG. If two advisors were writing proposals for the same client, why should they have to do the research twice?</p>
-            <div class="actions"><a class="primary" href="#isg">See what I built <i data-icon="arrow"></i></a></div>
+            <small>Summer 2026 &nbsp; / &nbsp; Connecticut</small>
+            <h2>Stamford</h2>
+            <p>I spent the summer in Connecticut as an AI engineering intern at ISG.</p>
           </article>
           <article hidden>
-            <h2>Redmond<span>.</span></h2>
-            <p>Next stop, Washington. I’ll join SpaceX as a Business Operations Intern in spring 2027.</p>
-            <div class="actions"><a class="primary" href="#orbit">Back to orbit <i data-icon="arrow"></i></a></div>
+            <small>Spring 2027 &nbsp; / &nbsp; Washington</small>
+            <h2>Redmond</h2>
+            <p>This spring I’ll be working on Starlink at SpaceX as a Business Operations Intern.</p>
           </article>
         </div>
+        <div class="actions map-links"></div>
+        <div id="places" aria-label="Places in my story">
+          <button>Woodcliff Lake</button><button>Tuscaloosa</button><button>Stamford</button><button>Redmond</button>
+        </div>
       </section>
+      <section id="launch" hidden>
+        <h2>SpaceX</h2>
+        <p>I spent last summer in Connecticut. This spring I’m heading out to Redmond, Washington, to work on Starlink.</p>
+        <div class="actions"><button id="lift" class="start">Launch Starship</button><a href="#orbit">Skip to Starlink</a></div>
+      </section>
+      <section id="home">
+        <h1><span>Zachary</span> <span>Groves</span></h1>
+        <p>I came to Alabama to study computer engineering and play hockey. I captain our team, run the AI Club and built GradePath.</p>
+        <div class="actions">
+          <a class="start" href="#hockey"><i data-icon="play"></i>Start on the ice</a>
+          <a id="off-ice" href="#quad">Start on campus</a>
+        </div>
+      </section>
+      <section id="isg" hidden>
+        <h2>Information<br> Services Group</h2>
+        <div class="position">AI Engineering Intern · Summer 2026</div>
+        <p id="intern-story">I spent last summer in Stamford, Connecticut, building AI tools for ISG’s advisors.</p>
+        <div id="intern-steps" aria-label="My internship">
+          <button aria-pressed="true">My role</button><button aria-pressed="false">Token use</button><button aria-pressed="false">Automation</button>
+        </div>
+      </section>
+      <section id="quad" hidden>
+        <h2>Tuscaloosa</h2>
+        <p>I moved down from New Jersey to go to Alabama. I’m studying computer engineering here and minoring in math and computer science.</p>
+        <div class="actions"><button id="ring" class="out">Ring Denny Chimes</button><a class="out" href="#engineering">My research</a></div>
+      </section>
+      <div id="progressNote" role="status"></div>
     </div>
-    <div id="model" role="group" aria-label="Interactive satellite. Drag to rotate or use the keyboard." tabindex="0" aria-describedby="hint">
-      <span id="hint">Drag to rotate · Click to explore</span>
+    <div id="model" role="group" aria-label="Interactive model" tabindex="0" aria-describedby="hint"></div>
+    <div id="pins" aria-hidden="true"><span class="pin">Woodcliff Lake</span><span class="pin">Tuscaloosa</span><span class="pin">Stamford</span><span class="pin">Redmond</span></div>
+    <div id="tools">
+
+      <div id="hint">Drag to rotate</div>
+
+
+      <div id="screens"><button id="homeScreen">Today</button><button id="advance">Open course</button><button id="zoom" aria-label="Enlarge screen"><i data-icon="expand"></i></button></div>
+      <div id="lab">
+        <div class="lab-top"><button id="play">Play walk</button><span class="knees"><span>Right <output id="angle"></output></span><span>Left <output id="left-angle"></output></span></span><button id="explode" aria-pressed="false">Reveal joints</button></div>
+        <div id="plot"><svg viewBox="0 0 320 76" preserveAspectRatio="none" aria-hidden="true"><path id="other-trace"/><path id="trace"/><circle id="other-marker" r="4"/><circle id="marker" r="5"/><path id="cursor" d="M0 0V76"/></svg><input id="phase" aria-label="Stride position" type="range" min="0" max="1000"></div>
+
+      </div>
+
+      <button id="flip">Flip card</button>
+      <button id="travel">Next stop</button>
+      <button id="large" title="Inspect in full screen" aria-label="Inspect in full screen" aria-pressed="false"><i data-icon="expand"></i></button>
+      <input id="magnify" type="range" min="65" max="200" value="100" aria-label="Model zoom">
+      <button id="done">Done</button>
+      <button id="reset" aria-label="Reset rotation">Reset view</button>
     </div>
-    <a class="callout" href="#spacex">
-      <svg viewBox="0 0 180 80" fill="none" aria-hidden="true"><path d="M8 9 95 72H179" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="9" r="6" fill="var(--accent)"/></svg>
-      <span>SpaceX <i data-icon="external"></i><small>Incoming · Spring 2027</small></span>
-    </a>
-    <div id="screens" aria-label="GradePath screen" hidden><button>Today</button><button>Course</button><button>What if</button><button id="zoom" aria-label="Enlarge screen"><i data-icon="expand"></i></button></div>
-    <button id="travel" class="aux">Next stop</button>
-    <button id="explode" class="aux" aria-pressed="false">Separate layers</button>
-    <button id="bell" aria-label="Ring Denny Chimes" class="aux">Ring Denny Chimes</button>
-    <button id="flip" aria-label="Flip card" class="aux">Flip card</button>
   </main>
   <footer>
-    <div class="transport">
-      <button aria-label="Previous scene" id="prev"><i data-icon="arrow"></i></button>
-      <button aria-label="Next scene" id="next"><i data-icon="arrow"></i></button>
-      <span id="count">01 / 05</span>
-    </div>
-    <nav aria-label="Scenes">
-      <a href="#orbit" aria-current="page"><i data-icon="orbit"></i>Orbit</a>
-      <a href="#gradepath"><i data-icon="layers"></i>GradePath</a>
-      <a href="#engineering"><i data-icon="code"></i>Engineering</a>
-      <a href="#ai-club"><i data-icon="people"></i>AI Club</a>
-      <a href="#hockey"><i data-icon="sticks"></i>Hockey</a>
-    </nav>
-    <button id="audio" aria-pressed="false"><i data-icon="equalizer"></i><span>Sound off</span></button>
+    <div class="shortcuts"><a href="#about" class="routeLink">More about me</a></div>
+    <a id="itinerary" href="#map"></a>
+    <a id="earlier" class="depart" href="#home">Home</a>
+    <a id="forward" class="depart" href="#hockey">Hockey</a>
   </footer>
-  <dialog aria-labelledby="panel-title">
-    <div class="sheet">
-      <button id="close" aria-label="Close" autofocus><i data-icon="cross"></i></button>
-      <div id="content"></div>
+  <div id="light-cut" aria-hidden="true"></div>
+  <button id="skip">Skip launch</button>
+  <div id="arcade" hidden>
+    <div id="field" tabindex="0" role="application" aria-label="Game controls" aria-describedby="instructions"></div>
+    <div class="hud">
+      <div class="round">
+        <span id="roundName"></span>
+        <strong id="rink-score"></strong>
+        <div id="scoreboard" aria-hidden="true">
+          <div id="markers"><i></i><i></i><i></i></div>
+          <b id="goal-count"></b><span id="time-left"></span>
+          <div id="clock-track"><div></div></div>
+        </div>
+      </div>
+      <div class="game-actions"><button id="mute" aria-pressed="true" aria-label="Sound">Sound on</button><button id="pause">Pause</button><button id="bypass">Skip</button></div>
     </div>
-  </dialog>
+    <button id="skip-replay" hidden>Skip replay</button>
+    <div class="readout" role="status"><span id="rink-feedback"></span></div>
+    <div class="guidance"><div id="instructions"></div></div>
+    <div id="break" hidden>
+      <div><span id="break-caption"></span><h2 id="break-title"></h2>
+        <p id="break-text"></p>
+        <div class="actions"><button class="start" id="continue"></button><button id="retry">Replay</button><a href="#hockey">Back to hockey</a></div>
+      </div>
+    </div>
+  </div>
+  <article id="reader" hidden aria-labelledby="page-title">
+    <div id="content"></div>
+  </article>
   <template id="work">
-    <h2>Work<span>.</span></h2>
+    <div id="workCover"><img src="assets/orbit/1.webp" alt=""><h2>My work</h2></div><div class="directory">
     <p class="label">Experience &amp; projects</p>
-    <a class="row" href="#spacex"><b>SpaceX</b><small>Incoming · Business Operations · Spring 2027</small></a>
-    <a class="row" href="#product"><b>GradePath</b><small>Founder · Web and iOS</small></a>
+    <a class="row" href="#orbit"><b>SpaceX</b><small>Incoming · Business Operations · Spring 2027</small></a>
+    <a class="row" href="#gradepath"><b>GradePath</b><small>Founder · Web and iOS</small></a>
     <a class="row" href="#isg"><b>Information Services Group</b><small>AI Engineering Intern · Summer 2026</small></a>
-    <a class="row" href="#research"><b>Digital Twin &amp; VR Rehabilitation Lab</b><small>Undergraduate Researcher · Spring 2026</small></a>
+    <a class="row" href="#engineering"><b>Digital Twin &amp; VR Rehabilitation Lab</b><small>Undergraduate Researcher · Spring 2026</small></a>
     <a class="row" href="#battery"><b>Battery Workforce Challenge</b><small>Electrical team · 2025–26</small></a>
     <p class="label">Leadership</p>
-    <a class="row" href="#campus"><b>University of Alabama AI Club</b><small>President</small></a>
-    <a class="row" href="#team"><b>Alabama Hockey</b><small>President &amp; captain</small></a>
+    <a class="row" href="#ai-club"><b>University of Alabama AI Club</b><small>President</small></a>
+    <a class="row" href="#hockey"><b>Alabama Hockey</b><small>President &amp; captain</small></a>
     <a class="row" href="#venture"><b>NSF I-Corps</b><small>Entrepreneurial lead</small></a>
     <p class="label">Open source</p>
-    <a class="row" href="https://github.com/zgroves24/agent-operator-skills"><b>Agent Operator Skills</b><small>Reusable workflows for coding agents</small></a>
-    <a class="row" href="https://github.com/zgroves24/papertrail"><b>Papertrail</b><small>Daily research digests from arXiv</small></a>
-    <a class="row" href="https://github.com/zgroves24/briefly"><b>Briefly</b><small>Summarize URLs and files from the command line</small></a>
+    <a class="row" data-preview="audio" href="https://zgroves24.github.io/sound-slice/"><b>Sound Slice</b><small>In ECE 370, we learned how to see the frequencies in a recording. Here you can pick out a sound on the graph and listen to it by itself.</small></a>
+    <a class="row" data-preview="review" href="https://zgroves24.github.io/model-review/"><b>Model Review</b><small>In this example, two AI models each get seven out of eight tasks right, but they miss different ones. Compare their answers, cost and response time.</small></a>
+    <a class="row code-link" data-preview="github" href="https://github.com/zgroves24"><b>GitHub</b><small>Browse my public repositories</small></a>
+    </div>
   </template>
   <template id="about">
-    <h2>About me<span>.</span></h2>
+    <h2>About me</h2><div class="bio">
     <img class="portrait" src="assets/profile/zachary-groves-linkedin.jpg" alt="Zachary Groves">
-    <p>I’m Zachary Groves, a computer engineering student at the University of Alabama. I’m from Woodcliff Lake, New Jersey, and I expect to graduate in May 2028.</p>
+    <p>I’m Zachary Groves. I grew up in Woodcliff Lake, New Jersey, and I’m studying computer engineering at the University of Alabama with minors in math and computer science.</p>
     <p>I built GradePath for the web and iPhone. On campus, I lead the AI Club and serve as president and captain of our ACHA Division III hockey team.</p>
     <p>In spring 2027, I’ll join SpaceX as a Business Operations Intern.</p>
-    <a class="row" href="#work">See my work</a><a class="row" href="#contact">Get in touch</a>
+    <a class="row" href="#work">See my work</a><a class="row" href="#contact">Get in touch</a></div>
   </template>
   <template id="contact">
-    <h2>Contact<span>.</span></h2>
-    <a class="row" href="mailto:zlgroves@crimson.ua.edu">zlgroves@crimson.ua.edu</a>
+    <h2>Contact</h2>
+    <a class="mail" href="mailto:zlgroves@crimson.ua.edu">zlgroves@crimson.ua.edu</a><button id="copyMail">Copy email</button>
     <a class="row" href="https://www.linkedin.com/in/zachary-lyle-groves/">LinkedIn</a>
     <a class="row" href="https://github.com/zgroves24">GitHub</a>
-    <a class="row" href="Zachary_Groves_AI_Focused_Resume.pdf" target="_blank" rel="noopener">Résumé (PDF)</a>
+    <a class="row" href="Zachary_Groves_AI_Focused_Resume.pdf?v=10" target="_blank" rel="noopener">Résumé (PDF)</a>
   </template>
   <template id="enlarge">
-    <h2>GradePath<span>.</span></h2>
+    <h2 class="gp"><img src="assets/orbit/wordmark.webp" alt="GradePath"></h2>
     <img id="inspect" alt="GradePath design preview with a sample course">
     <div class="enlarge-nav"><button>Today</button><button>Course</button><button>What if</button></div>
   </template>
-  <template id="spacex">
-    <h2>SpaceX<span>.</span></h2><p class="label">Incoming · Spring 2027</p>
-    <p>I’ll join SpaceX as a Business Operations Intern in spring 2027.</p>
-    <a class="row" href="#about">More about me</a>
-  </template>
   <template id="product">
-    <h2>GradePath<span>.</span></h2><p class="label">Founder · Web and iOS</p>
-    <div class="calc">
-      <label for="score">Final exam <output id="scoreLabel">82%</output></label>
-      <input type="range" id="score" min="0" max="100" step="1" value="82">
-      <div class="projected">Course grade <output id="result" aria-live="polite">90%</output></div>
-      <p id="verdict">You hit the 90% goal.</p>
-    </div>
-    <p>In this sample course, the final counts for 20% and replaces a lower midterm score. Move the slider past 67% and you’ll see the final start to count twice.</p>
-    <p>I built GradePath for the web and iPhone. More than 500 people at Alabama have used it.</p>
-    <p class="label">December design preview · Sample course</p>
-    <p>The tutor answers questions using the course materials a student selects. For grades, I kept the math separate. The calculator applies the weights from the syllabus so the same inputs always give the same result.</p>
-    <div class="phones"><img src="assets/orbit/today.webp" alt="GradePath Today in the December preview"><img src="assets/orbit/what-if.webp" alt="Final exam scenario"></div>
-    <a class="row" href="https://apps.apple.com/us/app/gradepath/id6771213612">View on the App Store</a>
+    <h2 class="gp"><img src="assets/orbit/wordmark.webp" alt="GradePath"></h2><p class="label">Web and iOS</p>
+    <p>I built the web and iPhone versions of GradePath. More than 500 people at Alabama have used it.</p>
+    <p>One part I had to figure out was how to handle all the different ways professors grade. In one class, the final might replace your lowest exam. In another, it just counts toward your average.</p>
+    <p>I used AI to pull the grading policy out of each syllabus. I wrote the code that applies those rules to the scores.</p>
+    <a class="row" href="#enlarge">View the iPhone screens</a>
+    <a class="row" href="https://apps.apple.com/us/app/gradepath/id6771213612">App Store</a>
     <a class="row" href="https://github.com/zgroves24/gradepath-case-study">Read the case study</a>
-  </template>
-  <template id="isg">
-    <h2>ISG<span>.</span></h2><p class="label">AI Engineering Intern · Summer 2026</p>
-    <p>At Information Services Group in Stamford, Connecticut, I built a prototype that combined an advisor’s notes with client research to draft proposals and statements of work.</p>
-    <p>I designed the workflow to reuse research when the same client came up again. I also helped build n8n workflows that routed requests for new AI assistants through quality checks and human review.</p>
+    <a class="row" href="https://www.gradepath.app/">Visit GradePath</a>
+    <a class="primary" href="#isg">My internship at ISG</a>
   </template>
   <template id="research">
-    <h2>Gait research<span>.</span></h2><p class="label">Undergraduate research · Spring 2026</p>
-    <p>In Alabama’s Digital Twin and VR Rehabilitation Lab, I used depth-camera data and 3D pose estimation to study gait symmetry and alignment.</p>
-    <div class="motion">
-      <div class="readout"><span>Simulated stride</span><output id="angle"></output></div>
-      <svg id="stride" viewBox="0 0 480 244" role="img" aria-label="Walking figure and a graph of knee flexion across one stride">
-        <path d="M12 216H193M230 46H460M230 132H460M230 216H460" stroke="#ffffff31" fill="none"/>
-        <path id="curve" fill="none" stroke="#ff9433" stroke-width="3" stroke-linejoin="round"/>
-        <path id="cursor" stroke="#fff8" stroke-dasharray="4 5"/>
-        <circle id="sample" r="6" fill="#ffe3b3"/>
-        <g id="walker" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="6"></g>
-      </svg>
-      <label for="phase">Stride position <output id="percent">0%</output></label>
-      <input id="phase" type="range" min="0" max="100" value="0">
-    </div>
-    <p>Move through one stride to see how the knee bends. The orange line shows the angle at each point. I made this example with simulated data.</p>
-    <p>I analyzed joint motion in an Unreal Engine digital twin and automated parts of the lab’s data collection and processing.</p>
+    <h2>Gait research</h2><p class="label">Digital Twin &amp; VR Rehabilitation Lab</p>
+    <p>In the lab at Alabama, I used a depth camera and 3D pose estimation to track how people walked. I worked on automating the data collection and processing so we could compare joint motion on both sides of the body in Unreal Engine.</p>
+    <p>You can stop the walk at any point and turn the model. The angle comes from the hip, knee and ankle in 3D, so the measurement stays the same even when you’re looking at it from the other side.</p>
+    <p>The walk on this site comes from Carnegie Mellon’s public motion capture library.</p>
+    <a class="primary" href="#ai-club">UA AI Club</a>
   </template>
   <template id="battery">
-    <h2>EV batteries<span>.</span></h2><p class="label">Electrical team · January 2025 to May 2026</p>
+    <h2>EV batteries</h2><p class="label">Electrical team · January 2025 to May 2026</p>
     <p>On Alabama’s Battery Workforce Challenge team, I evaluated high-voltage components and how they would fit together in an electric vehicle battery pack.</p>
   </template>
   <template id="campus">
-    <h2>UA AI Club<span>.</span></h2><p class="label">President · Since June 2026</p>
-    <img class="cover club" src="assets/orbit/club.webp" alt="University of Alabama AI Club emblem">
-    <p>Our members elected me president in June. I work with our officers and faculty advisors to plan events and recruit speakers through alumni and industry connections.</p>
-    <p>I also spoke on an Honors College Board of Visitors panel about AI entrepreneurship and responsible use.</p>
+    <h2>Our fall speakers</h2>
+    <button id="club-shot" type="button">
+      <span id="club-tower" aria-hidden="true"><img src="assets/orbit/3.webp" alt=""></span>
+      <span id="club-label" aria-live="polite">Ring Denny Chimes</span>
+    </button>
+    <div class="meeting">
+      <h3>Peter Mohler</h3><time datetime="2026-09-08">Sept. 8</time>
+      <p>I introduced President Mohler at our first meeting of the semester. He asked us what we’d want in a new space on the Strip. We talked about everything from access to better AI models to having enough outlets to plug in our laptops.</p>
+    </div>
+    <div class="meeting">
+      <h3>Gill Haus</h3><time datetime="2026-09-22">Sept. 22</time>
+      <p>One question I submitted for Gill was how Chase decides which AI projects to use day to day. He talked about running a new system alongside the one they already use and comparing the results before customers ever see it.</p>
+    </div>
+    <a class="primary" href="#gradepath">GradePath</a>
   </template>
   <template id="team">
-    <h2>Alabama Hockey<span>.</span></h2><p class="label">ACHA Division III · 2026–27</p>
+    <h2>Alabama Hockey</h2>
     <figure id="gallery">
       <img class="cover" id="game" src="assets/orbit/rush.webp" alt="Zachary Groves carrying the puck for Alabama">
-      <figcaption><button aria-label="Previous photo">←</button><span aria-live="polite">01 / 04</span><button aria-label="Next photo">→</button></figcaption>
+      <figcaption><span aria-live="polite"></span><span id="photo-count"></span></figcaption>
     </figure>
-    <p>As president, I manage a $150,000+ season budget with our treasurers. I helped recruit our head coach and assistant coach and negotiated coaching contracts.</p>
-    <p>As captain, I represent the players in conversations with our coaches. Off the ice, I coordinate travel, ice time and player eligibility with the university and the league.</p>
+    <p id="story" aria-live="polite"></p>
+    <div class="photo-actions">
+      <button id="prev-photo" aria-label="Previous photo" hidden>Previous</button>
+      <button class="primary" id="next-photo">Next photo</button>
+      <a class="primary" id="after-season" href="#engineering" hidden>My gait research</a>
+    </div>
   </template>
   <template id="venture">
-    <h2>NSF I-Corps<span>.</span></h2><p class="label">Entrepreneurial lead · 2025–26</p>
+    <h2>NSF I-Corps</h2><p class="label">Entrepreneurial lead · 2025–26</p>
     <p>I conducted more than 50 customer interviews for an AI education venture. I worked with faculty and graduate researchers to use what we learned to refine the product and business model.</p>
     <p>Our team placed second in the Aldag Business Competition and reached Phase II of the BIG Ideas Competition.</p>
   </template>
-  <noscript><p>For the interactive scenes, enable JavaScript. <a href="Zachary_Groves_AI_Focused_Resume.pdf">Read my résumé</a> or <a href="mailto:zlgroves@crimson.ua.edu">email me</a>.</p></noscript>
+  <noscript><p>For the interactive scenes, enable JavaScript. <a href="Zachary_Groves_AI_Focused_Resume.pdf?v=10">Read my résumé</a> or <a href="mailto:zlgroves@crimson.ua.edu">email me</a>.</p></noscript>
 </body>
 </html>
