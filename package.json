@@ -1,0 +1,13 @@
+{
+  "name": "zachary-groves-orbit",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/stage.js --bundle --minify --format=esm --outfile=assets/orbit/stage.js",
+    "preview": "python3 -m http.server 4321 --bind 127.0.0.1"
+  },
+  "devDependencies": {
+    "three": "0.180.0",
+    "esbuild": "0.28.2"
+  }
+}
