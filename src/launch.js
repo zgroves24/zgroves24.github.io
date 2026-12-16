@@ -1,3 +1,4 @@
+import {bayApproach,orbitalEntry} from './flight-path.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -168,6 +169,7 @@ export function launchSite(){
   }
   for(const y of [69.25,71.9,72.12])barrel(ship,foil,y,.21,4.535)
   const upper=spacecraft()
+  exhibit.userData.upper=upper
   upper.position.y=98
   // Service tower and launch mount
   for(const x of [-14,-8])for(const z of [-4,2]){
@@ -348,16 +350,16 @@ export function launchSite(){
     const sec=Math.max(0,progress)
     const flight=Math.max(0,sec-.35)
     const rise=16*flight*flight
-    const tilt=.17*smooth(sec,2.65,5.2)+.68*smooth(sec,4.9,8.6)+.48*smooth(sec,8.05,11.6)
+    const tilt=.17*smooth(sec,2.65,5.2)+.68*smooth(sec,4.9,8.6)+.48*smooth(sec,8.05,bayApproach)
     const split=Math.max(0,sec-7.57)
     const arc=rise*.37*smooth(sec,3.2,8)
     stack.position.set(arc,7.3+rise,0)
     stack.rotation.z=-tilt
-    pad.visible=sec<5.38
+    pad.visible=sec<orbitalEntry
     booster.position.set(-6*split*split,36-28*split*split-5*split,-5*split*split)
     booster.rotation.z=1.81*smooth(split,0,2.73)
     booster.visible=sec<9.14
-    upper.rotation.y=-.53+.67*smooth(sec,3.6,7.3)-.8*smooth(sec,7.8,11.6)
+    upper.rotation.y=-.53+.67*smooth(sec,3.6,7.3)-.8*smooth(sec,7.8,bayApproach)
     rail.position.x=-6.9*smooth(sec,0,1.14)
     const burn=progress<0?0:(.26+.74*smooth(sec,0,.53))*(1-smooth(sec,7.12,7.54))
     flame.visible=spark.visible=burn>0
@@ -369,7 +371,7 @@ export function launchSite(){
     ice.position.y=sec<7?2:72
     fragmentsMaterial.uniforms.age.value=sec<7?sec-.46:sec-7.56
     fragmentsMaterial.uniforms.heat.value=sec<7?1:0
-    const second=smooth(sec,7.56,7.98)
+    const second=smooth(sec,7.56,7.98)*(1-smooth(sec,bayApproach-.12,bayApproach+.74))
     gas.visible=igniter.visible=second>0
     gas.material.uniforms.t.value=t
     gas.scale.set(.7,second*(1.16+.038*Math.sin(t*56)),1)
@@ -421,7 +423,7 @@ export function launchSite(){
   return exhibit
 }
 
-export function spacecraft(){
+function spacecraft(){
   const ship=new T.Group(),vehicle=new T.Group();vehicle.add(ship);ship.position.y=-98
   const steel=metal(0xc3c8d1,.86,.245),seam=metal(0x7c838d,.65,.28),coal=metal(0x202329,.24,.68),foil=metal(0xfdf5ec,.9,.22)
   const barrel=(parent,m,y,h,r,x=0,z=0,top=r,n=80)=>part(parent,new T.CylinderGeometry(top,r,h,n),m,x,y,z)
@@ -484,11 +486,6 @@ export function spacecraft(){
       barrel(ship,seam,high?110:79,high?8:13,.33,side*(high?3.8:4.3),-side*1.13)
     }
   }
-  // Recessed bay opening follows the curve of the hull.
-  for(const [r,h,mat] of [[4.513,1.18,seam],[4.526,.86,edge],[4.546,.47,coal]])
-    part(ship,new T.CylinderGeometry(r,r,h,44,1,true,-.24,1.04),mat,0,99,0)
-  for(const y of [98.44,99.56])
-    part(ship,new T.CylinderGeometry(4.55,4.55,.06,44,1,true,-.24,1.04),foil,0,y,0)
   for(let k=0;k<4;k++){
     const a=k*Math.PI/2+.28
     for(const y of [74.48,95.88]){
@@ -532,5 +529,6 @@ export function spacecraft(){
     }
   }
   bake(ship)
+  vehicle.userData.hull=ship
   return vehicle
 }

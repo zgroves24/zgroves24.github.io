@@ -1,8 +1,8 @@
 import * as T from 'three'
 import {satellite} from './models.js'
-import {deployment} from './deployment.js'
+import {releaseDuration as duration,bayApproach,orbitalEntry} from './flight-path.js'
 
-const rad=Math.PI/180, R=800
+const rad=Math.PI/180, R=1600
 const {lerp}=T.MathUtils
 const ease=(t,a,b)=>T.MathUtils.smoothstep(t,a,b)
 
@@ -85,12 +85,8 @@ const terrain=atmosphere+`
     vec2 p=view.xy/-view.z;
     vec2 uv=p/lens*.5+.5;
     float depth=max(0.,-altitude(p));
-    // Continue the launch camera's shoreline projection at the cut.
-    // As the lens pulls back, transition to the rotating sphere's UVs.
-    vec2 st=mat2(.93233,-.36162,.36162,.93233)*p/(2.*lens.y);
-    vec2 disc=(st+vec2(.14,1.55))/1.52;
-    vec2 atCut=vec2(.299+.145*disc.x,.803-.23*acos(min(1.,length(disc))));
-    vec2 earth=mix(atCut,v,bank);
+    // One geographic projection for the full arc above the clouds.
+    vec2 earth=v;
     vec3 map=texture2D(night,earth).rgb;
     vec3 soft=texture2D(night,earth,2.4).rgb;
     float street=max(0.,map.r-.57*map.b);
@@ -178,10 +174,10 @@ function hinges(craft){
   }
 }
 
-export const arrivalDuration=8.6
-const duration=arrivalDuration,prelude=duration-3.2
-export function createArrival(env,request,map){
-  const scene=new T.Scene(),camera=new T.PerspectiveCamera(44,1,.15,3200)
+const prelude=duration-3.2
+export function createOrbit(camera,request,map){
+  const orbit=new T.Group()
+  camera.add(orbit)
   const mobile=matchMedia('(max-aspect-ratio:11/10),(max-width:830px)')
   const center=new T.Vector3(),lens=new T.Vector2(),sun=new T.Vector2()
   const uniforms={bank:{value:0},center:{value:center},lens:{value:lens},sun:{value:sun},radius:{value:0},day:{value:0},
@@ -219,24 +215,19 @@ export function createArrival(env,request,map){
       `)
     }
   })
-  scene.environment=env
-  scene.environmentIntensity=.85
-  const key=new T.DirectionalLight(0xffd393,3.5),edge=new T.DirectionalLight(0xffa649,5)
-  const skyFill=new T.DirectionalLight(0x93c7ff,1.5)
+  const key=new T.DirectionalLight(0xffd393,0),edge=new T.DirectionalLight(0xffa649,0)
+  const skyFill=new T.DirectionalLight(0x93c7ff,0)
   key.position.set(4,-1,3);edge.position.set(2,-3,-3);skyFill.position.set(-3,4,3)
-  scene.add(sky,planet,craft,key,edge,skyFill,new T.HemisphereLight(0xffffff,0x5275af,.4))
-
-  const deploy=deployment(scene,craft)
+  for(const light of [key,edge,skyFill])light.target=camera
+  orbit.add(sky,planet,craft,key,edge,skyFill)
   const orbitPosition=new T.Vector3(),orbitRotation=new T.Quaternion()
   const orientation=new T.Euler(0,0,0,'ZYX')
-  let age=0,zoomFactor=1
+  let zoomFactor=1
   // Accumulate turns about the screen axes. Incremental quaternions avoid
   // angle limits and keep both axes usable even after a full somersault.
   const spin=new T.Quaternion(),delta=new T.Quaternion(),axis=new T.Vector3()
   const corner=new T.Vector3()
   function reset(){spin.identity();zoomFactor=1;request?.()}
-  function enter(){age=0;reset()}
-  function finish(){age=duration;reset()}
   function zoom(v){zoomFactor=v;request?.()}
   function move(x,y,roll=0){
     const angle=Math.hypot(x,y,roll)
@@ -258,38 +249,37 @@ export function createArrival(env,request,map){
     }
     return depth
   }
-  function draw(renderer,time,dt,still){
-    const {width:w,height:h}=renderer.domElement
-    const aspect=w/h,small=mobile.matches
-    age=still?duration:age+dt
+  function update(sec){
+    orbit.visible=sec>=orbitalEntry
+    if(!orbit.visible)return
+    const aspect=camera.aspect,small=mobile.matches
+    const age=sec-bayApproach
+    const rise=ease(sec,orbitalEntry,12.55)
     const t=Math.max(0,age-prelude)
     const bank=ease(age,1.96,8.28),rest=Math.max(0,age-duration)
-    const fov=lerp(50,44,bank)
-    camera.aspect=aspect;camera.fov=fov;camera.updateProjectionMatrix()
-    const f=Math.tan(fov*.5*rad)
+    camera.fov=lerp(camera.fov,44,bank)
+    const f=Math.tan(camera.fov*.5*rad)
     lens.set(f*aspect,f)
-    // Match the upper stage's last frame. As the camera turns around
-    // the folded satellite, the solar disc grazes the limb behind it.
-    const distance=lerp(1.225,1.77,bank)
+    // Carry the limb and sunrise through staging, cutoff and release.
+    const distance=lerp(lerp(1.075,1.225,rise),1.77,bank)
     const radius=Math.asin(1/distance)
-    const roll=lerp(.28,small?.22:.169,bank)
-    const tilt=radius+lerp(.034,small?.174:.123,bank)
+    const roll=lerp(lerp(.046,.28,rise),small?.22:.169,bank)
+    const tilt=radius+lerp(lerp(-.193,.034,rise),small?.174:.123,bank)
     center.set(Math.sin(tilt)*Math.sin(roll),-Math.sin(tilt)*Math.cos(roll),-Math.cos(tilt))
     const latitude=lerp(.275,small?.216:.19,bank)
-    const longitude=lerp(-80,-104.7,bank)+Math.sin(rest*.073)*2.9
+    const longitude=lerp(lerp(-94,-80,rise),-104.7,bank)+Math.sin(rest*.073)*2.9
     planet.position.copy(center).multiplyScalar(distance*R)
     planet.rotation.set(latitude-tilt,-(longitude+90)*rad,roll,'ZXY')
-    const initialX=.47*Math.min(aspect,1.32)-.74
-    const sx=lerp((initialX*.932-.0723)*.933,Math.min(.55,lens.x*(small?.47:.638)),bank)
+    const initialX=.47*Math.min(aspect,1.32)-.74*rise
+    const sx=lerp(lerp(initialX,initialX*.932-.0723,rise)*.933,Math.min(.55,lens.x*(small?.47:.638)),bank)
     const cos2=1-1/(distance*distance),k=center.x*sx-center.z
     const a=center.y*center.y-cos2,b=2*center.y*k,c=k*k-cos2*(1+sx*sx)
     const horizon=(-b-Math.sqrt(Math.max(0,b*b-4*a*c)))/(2*a)
     const dawn=ease(t,1.27,2.83)
-    sun.set(sx,lerp((initialX*.362+.1865)*.933,horizon+lerp(-.022,.012,dawn),ease(age,.32,5.76)))
+    sun.set(sx,lerp(lerp(.31,(initialX*.362+.1865)*.933,rise),horizon+lerp(-.022,.012,dawn),ease(age,.32,5.76)))
     const day=1-.84*ease(age,1.69,5.89)+.84*dawn
     uniforms.radius.value=radius;uniforms.day.value=day;uniforms.bank.value=ease(age,0,4.67)
     uniforms.clock.value=age;uniforms.portrait.value=small?1:0;uniforms.settled.value=ease(t,1.96,2.93)
-    const portrait=ease(1.17-aspect,0,.75)
     const pose=ease(t,0,duration-prelude)
     const detail=document.body.classList.contains('detail')
     const span=detail?.88:small?Math.min(1.04,.81/aspect):Math.min(.568,1/aspect)
@@ -305,14 +295,15 @@ export function createArrival(env,request,map){
     craft.scale.setScalar(scale)
     orbitPosition.set(x*lens.x*z,y*lens.y*z,-z)
     unfold(t,rest)
-    deploy(age,portrait,orbitPosition,orbitRotation)
-    const handoff=ease(age,0,1.97)
-    scene.environmentIntensity=lerp(1.04,.85,handoff)
-    key.intensity=(.74+2.01*dawn)*handoff
-    edge.intensity=day*7.2*handoff
-    skyFill.intensity=1.5*handoff
-    renderer.render(scene,camera)
-    return Math.min(1,age/duration)
+    if(age>=8.55){
+      craft.visible=true
+      craft.position.copy(orbitPosition)
+      craft.quaternion.copy(orbitRotation)
+    }
+    const daylight=ease(age,0,1.97)
+    key.intensity=(.74+2.01*dawn)*daylight
+    edge.intensity=day*7.2*daylight
+    skyFill.intensity=1.5*daylight
   }
-  return {enter,finish,draw,move,reset,zoom}
+  return {update,craft,orbitPosition,orbitRotation,move,reset,zoom}
 }

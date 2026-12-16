@@ -1,9 +1,10 @@
-import {radius as joinRadius,speed as joinSpeed} from './flight-path.js'
+import {bayApproach,releaseDuration,orbitalEntry,flightDuration} from './flight-path.js'
+import {deployment} from './deployment.js'
+import {createOrbit} from './arrival.js'
 import * as T from 'three'
 import {launchSite} from './launch.js'
 
 const tau=Math.PI*2, smooth=T.MathUtils.smoothstep
-const duration=11.6
 function mesh(geo,mat,x,y,z,parent){
   const o=new T.Mesh(geo,mat);o.position.set(x,y,z);parent.add(o);return o
 }
@@ -36,20 +37,19 @@ const noiseField=`
   vec3 sunset=normalize(vec3(.12,.062,-1.));
 `
 
-function landscape(world,night){
+function landscape(world){
   const n=256,bytes=new Uint8Array(n*n)
   for(let i=0;i<bytes.length;i++)bytes[i]=Math.random()*256
   const noise=new T.DataTexture(bytes,n,n,T.RedFormat)
   noise.wrapS=noise.wrapT=T.RepeatWrapping
   noise.magFilter=T.LinearFilter;noise.minFilter=T.LinearMipmapLinearFilter
   noise.generateMipmaps=true;noise.needsUpdate=true
-  const uniforms={resolution:{value:new T.Vector2()},t:{value:0},sec:{value:0},field:{value:noise},night:{value:night},aspect:{value:1}}
+  const uniforms={t:{value:0},sec:{value:0},field:{value:noise},aspect:{value:1}}
   const sky=new T.ShaderMaterial({
     uniforms,side:T.BackSide,depthWrite:false,
     vertexShader:`varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`${noiseField}
     varying vec3 dir;
-    uniform sampler2D night;uniform vec2 resolution;
     vec3 groundSky(vec3 v){
       vec3 color=mix(vec3(.99,.48,.29),vec3(.24,.18,.33),smoothstep(-.01,.19,v.y));
       color=mix(color,vec3(.008,.03,.105),smoothstep(.09,.72,v.y));
@@ -73,53 +73,8 @@ function landscape(world,night){
       return color;
     }
 
-    // Analytical planetary limb. A true sphere normal drives the geographic
-    // lookup, cloud coverage, twilight band and the scattering at the horizon.
-    vec3 highSky(vec2 p){
-      float u=smoothstep(4.88,11.6,sec);
-      float a=.06+.31*u;
-      vec2 st=mat2(cos(a),-sin(a),sin(a),cos(a))*p;
-      float radius=mix(8.6,1.52,smoothstep(5.,10.7,sec));
-      vec2 circle=st+vec2(.14,radius-.24+u*.27);
-      float h=length(circle)-radius;
-      vec2 sunAt=vec2(.47*min(aspect,1.32)-.74*u,.34-.14*u);
-      float sun=distance(st,sunAt);
-      vec3 space=vec3(.002,.006,.019)+stars(st+vec2(.075*u,-.036*u))*.85;
-      space+=vec3(.175,.315,.54)*exp(-abs(h)*6.)*(1.-u);
-      float mist=mix(.1,.016,u);
-      vec3 blue=vec3(.045,.35,.9);
-      vec3 edgeGlow=(blue+vec3(1.,.41,.2)*exp(-sun*3.7))*exp(-abs(h)/mist);
-      space+=vec3(.88,.53,.31)*exp(-sun*6.)+vec3(1.,.98,.87)*(1.-smoothstep(.022,.026,sun));
-      space+=vec3(.62,.36,.12)*exp(-abs(st.y-sunAt.y)*95.-sun*3.8);
-      vec3 color=space;
-      if(h<0.){
-        vec2 pos=circle/radius;
-        float z=sqrt(max(0.,1.-dot(pos,pos)));
-        vec3 normal=normalize(vec3(pos,z));
-        vec2 uv=vec2(.275+normal.x*.145+u*.024,.803-asin(z)*.23);
-        vec3 planet=texture2D(night,uv).rgb;
-        float e=smoothstep(.21,.87,planet.r);
-        float light=exp(-sun*2.);
-        vec2 flow=uv*352.+vec2(.056*t,.025*t);
-        float n=cloud(flow);
-        float d=cloud(flow*2.6+2.9*n);
-        float density=smoothstep(.442,.698,.62*n+.38*d);
-        vec3 terrain=planet*.67+vec3(.008,.034,.094);
-        terrain+=vec3(.21,.27,.34)*light;
-        vec3 cumulus=mix(vec3(.052,.13,.24),vec3(1.,.73,.54),light);
-        cumulus+=vec3(.11,.19,.21)*smoothstep(.4,.74,d);
-        terrain=mix(terrain,cumulus,density);
-        terrain+=vec3(.69,.39,.126)*e*(1.-density*.72);
-        terrain+=vec3(.14,.3,.53)*pow(1.-z,4.);
-        color=mix(space,terrain,smoothstep(0.,.006,-h));
-      }
-      color+=edgeGlow*.86+vec3(.38,.8,1.)*exp(-abs(h)*322.);
-      return color;
-    }
     void main(){
-      vec2 p=(gl_FragCoord.xy/resolution-.5)*vec2(aspect,1.);
-      vec3 color=sec<5.04?groundSky(normalize(dir)):highSky(p);
-      gl_FragColor=vec4(color,1.);
+      gl_FragColor=vec4(groundSky(normalize(dir)),1.);
     }`
   })
   const dome=mesh(new T.SphereGeometry(2750,40,26),sky,0,0,0,world)
@@ -165,11 +120,10 @@ function landscape(world,night){
   })
   const veil=mesh(new T.PlaneGeometry(2,2),mist,0,0,0,world)
   veil.frustumCulled=false;veil.renderOrder=18
-  return (t,camera,sec,renderer)=>{
+  return (t,camera,sec)=>{
     uniforms.t.value=t;uniforms.sec.value=sec;uniforms.aspect.value=camera.aspect
-    renderer.getDrawingBufferSize(uniforms.resolution.value)
     dome.position.copy(camera.position)
-    sea.visible=sec<5.04
+    dome.visible=sea.visible=sec<orbitalEntry
     veil.visible=sec>3.73&&sec<6.27
   }
 }
@@ -403,37 +357,45 @@ function industry(site){
   })
   site.add(new T.Points(geo,material))
 }
-export function createPad(environment,night){
-  const world=new T.Scene(),camera=new T.PerspectiveCamera(52,1,.45,8100)
-  world.environment=environment;world.environmentIntensity=1.04
-  const sky=landscape(world,night)
-  const pad=launchSite(),site=new T.Group()
-  world.add(pad,site)
+export function createFlight(environment,night,request){
+  const world=new T.Scene(),camera=new T.PerspectiveCamera(52,1,.15,8100)
+  world.environment=environment
+  const orbit=createOrbit(camera,request,night)
   const sun=new T.DirectionalLight(0xffb268,5.7)
   sun.position.set(4,4,-10)
   const cold=new T.DirectionalLight(0xa2c7ff,1.84)
   cold.position.set(-3,6,10)
-  world.add(sun,cold,new T.HemisphereLight(0xc9dbff,0xff955b,.65))
-  coast(site);industry(site)
-  const pavement=new T.MeshStandardMaterial({map:apron(),roughness:.81,metalness:.1})
-  mesh(new T.CircleGeometry(55.86,100),pavement,0,.083,0,site).rotation.x=-Math.PI/2
-  const foot=new T.MeshStandardMaterial({color:0x252327,roughness:.8})
-  mesh(new T.CylinderGeometry(56.1,61,2.6,88),foot,0,-1.26,0,site)
+  const ambient=new T.HemisphereLight()
+  const skyTint=new T.Color(0xc9dbff),groundTint=new T.Color(0xff955b)
+  const skySpace=new T.Color(0xffffff),groundSpace=new T.Color(0x5275af)
+  const neutral=new T.Quaternion(),reflection=new T.Quaternion()
+  world.add(camera,sun,cold,ambient)
+  let pad,site,sky,deploy
+  // Opening the satellite directly never has to build the launch site.
+  function buildSite(){
+    sky=landscape(world)
+    pad=launchSite()
+    deploy=deployment(pad.userData.upper,orbit.craft,camera)
+    site=new T.Group()
+    world.add(pad,site)
+    coast(site);industry(site)
+    const pavement=new T.MeshStandardMaterial({map:apron(),roughness:.81,metalness:.1})
+    mesh(new T.CircleGeometry(55.86,100),pavement,0,.083,0,site).rotation.x=-Math.PI/2
+    const foot=new T.MeshStandardMaterial({color:0x252327,roughness:.8})
+    mesh(new T.CylinderGeometry(56.1,61,2.6,88),foot,0,-1.26,0,site)
+  }
   let angle=0,goal=0,flight=-1
   const aim=new T.Vector3()
   const dawn=new T.Color(0xffb268),light=new T.Color(0xffeed8)
-  function draw(renderer,t,dt,still,previewTime){
-    const ratio=renderer.domElement.clientWidth/renderer.domElement.clientHeight
+  function track(renderer,t,dt,still,sec,portrait){
+    const ratio=camera.aspect
     const mobile=ratio<1.06
-    const portrait=smooth(1.17-ratio,0,.75)
-    const sec=previewTime??(flight<0?-1:Math.min(duration,(performance.now()-flight)/1000))
     const u=Math.max(0,sec)
     angle+=(goal-angle)*(still?1:1-Math.exp(-dt*6))
-    camera.aspect=ratio
     camera.fov=52
     pad.userData.lift(sec)
     pad.userData.animate(t)
-    site.visible=sec<5.04
+    site.visible=sec<orbitalEntry
     const pan=angle+.28+Math.sin(t*.19)*.055
     let shake=0
     if(u<.76){
@@ -456,7 +418,7 @@ export function createPad(environment,night){
       aim.copy(pad.userData.target(12-13*q))
       camera.fov=51+q*12
       shake=.21
-    }else if(u<5.04){
+    }else if(u<orbitalEntry){
       // Keep the whole vehicle in frame while the pad drops away.
       const q=(u-1.84)/3.2
       const rise=pad.userData.target(0).y
@@ -469,14 +431,11 @@ export function createPad(environment,night){
     }else{
       // Track the hot-stage ring through separation, then move alongside
       // the upper stage. Portrait keeps the pitch steeper on screen.
-      const q=smooth(u,5.04,7.49),follow=smooth(u,7.88,9.45)
-      const pass=smooth(u,9.28,duration)
+      const q=smooth(u,orbitalEntry,7.49),follow=smooth(u,7.88,9.45)
+      const pass=smooth(u,9.28,bayApproach+.63)
       const a=-.73+.85*q+.27*follow+.72*pass
       const height=58+4*q+36*follow
-      // Hermite end tangent carries straight into the logarithmic dolly.
-      const travel=T.MathUtils.clamp((u-9.28)/(duration-9.28),0,1)
-      const tangent=joinRadius*joinSpeed*(duration-9.28)*travel*travel*(1-travel)
-      const r=(191-14*q-92*follow+(joinRadius-85)*pass+tangent)*(1+portrait*(.15+.26*q+.37*follow))
+      const r=(191-14*q-92*follow-19*pass)*(1+portrait*(.15+.26*q+.37*follow))
       aim.copy(pad.userData.target(height))
       camera.position.set(aim.x+r*Math.sin(a),aim.y+r*(.43-.65*q+.08*follow-.35*pass),r*Math.cos(a))
       camera.fov=50-4*follow+pass*4
@@ -485,20 +444,51 @@ export function createPad(environment,night){
     aim.x+=shake*Math.sin(u*81)
     aim.y+=shake*Math.cos(u*65)
     camera.lookAt(aim)
-    if(u>5.04)camera.rotateZ(-.13*smooth(u,5.04,7.24)+.17*smooth(u,8.1,10.24)-portrait*.28*smooth(u,5.04,8.86))
+    if(u>orbitalEntry)camera.rotateZ(-.13*smooth(u,orbitalEntry,7.24)+.17*smooth(u,8.1,10.24)-portrait*.28*smooth(u,orbitalEntry,8.86))
+  }
+  function draw(renderer,t,dt,still,previewTime){
+    // One clock drives the stack, exhaust, camera, Earth, door and panels.
+    // In particular, no frame is clamped or replayed at bayApproach.
+    const sec=previewTime??(flight<0?-1:still?flightDuration:(performance.now()-flight)/1000)
+    const u=Math.max(0,sec),age=sec-bayApproach
+    const aspect=renderer.domElement.clientWidth/renderer.domElement.clientHeight
+    const portrait=smooth(1.17-aspect,0,.75)
+    camera.aspect=aspect
+    if(pad){
+      pad.visible=age<8.55
+      if(age<8.55)track(renderer,t,dt,still,sec,portrait)
+      else site.visible=false
+      sky(t,camera,u)
+    }
+    orbit.update(sec)
+    deploy?.(age,portrait,orbit.orbitPosition,orbit.orbitRotation)
     camera.updateProjectionMatrix()
     const high=smooth(u,4.3,7.08)
     sun.color.copy(dawn).lerp(light,high)
-    sun.intensity=5.7+high*1.46
-    cold.intensity=1.84+.76*high
-    sky(t,camera,u,renderer)
+    const orbitLight=smooth(age,0,1.97)
+    const fade=1-smooth(age,.08,2.7)
+    sun.intensity=(5.7+high*1.46)*fade
+    cold.intensity=(1.84+.76*high)*fade
+    ambient.color.copy(skyTint).lerp(skySpace,orbitLight)
+    ambient.groundColor.copy(groundTint).lerp(groundSpace,orbitLight)
+    ambient.intensity=.65-.25*orbitLight
+    world.environmentIntensity=1.04-.19*orbitLight
+    reflection.copy(neutral).slerp(camera.quaternion,smooth(age,.08,2.7))
+    world.environmentRotation.setFromQuaternion(reflection)
     renderer.render(world,camera)
-    return sec>=duration
+    return sec>=flightDuration?1:Math.max(0,age/releaseDuration)
   }
   return {
-    draw,
-    enter(){flight=-1;angle=goal=0},
-    move(x){if(flight<0)goal+=x},
+    draw,reset:orbit.reset,zoom:orbit.zoom,
+    enter(){
+      if(!pad)buildSite()
+      flight=-1;angle=goal=0;orbit.reset()
+    },
+    finish(){flight=performance.now()-flightDuration*1000;orbit.reset()},
+    move(x,y,roll){
+      if(flight<0)goal+=x
+      else orbit.move(x,y,roll)
+    },
     active:()=>flight>=0,
     lift(){if(flight<0)flight=performance.now()}
   }

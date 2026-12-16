@@ -1,9 +1,8 @@
 import * as T from 'three'
 import {phone,campus,card,atlas,skybox} from './models.js'
-import {createArrival} from './arrival.js'
 import {createRink} from './rink.js'
 import {createStudio} from './studio.js'
-import {createPad} from './world.js'
+import {createFlight} from './world.js'
 import {stride} from './stride.js'
 
 const poses=[
@@ -35,8 +34,8 @@ export function createStage(canvas,handle,mobile,reduced,reader,lost){
   }
   scene.add(new T.HemisphereLight(0xd5e7ff,0x855f4b,.55))
   const models=[]
-  let launch,game,paused=false,gameTime=0
-  let rink,studio,arrival,deploying=false
+  let flight,game,paused=false,gameTime=0
+  let rink,studio
   const onPad=()=>index===6
   let active,index=0,frame=0,previous=0,start=0,time=0,drag,dead=false
   let yaw=0,pitch=0,targetY=0,targetX=0,mx=0,my=0,zoom=1,targetZoom=1
@@ -92,13 +91,11 @@ export function createStage(canvas,handle,mobile,reduced,reader,lost){
     const box=renderer.getViewport(new T.Vector4())
     renderer.setViewport(0,0,96,60)
     try{
-      if(!flightReady)for(const sec of [0,.6,1,4,6,8.3,10.8])launch.draw(renderer,time,0,false,sec)
-      arrival.enter()
-      for(const dt of [0,3.4,5.2])arrival.draw(renderer,time,dt,false)
+      const samples=flightReady?[8.3,15,20.2]:[0,.6,1,4,5.5,6.6,8.3,10.8,13.2,15,19.6,20.2]
+      for(const sec of samples)flight.draw(renderer,time,0,false,sec)
       nightReady=!!night.image
       flightReady=true
     }finally{
-      arrival.enter()
       renderer.setViewport(box)
     }
   }
@@ -106,7 +103,7 @@ export function createStage(canvas,handle,mobile,reduced,reader,lost){
     frame=0
     if(dead||document.hidden||(!reader.hidden&&!inClub())||(!active&&!game))return
     const still=reduced.matches
-    const dt=Math.min(game ? .12 : (index===0||deploying) ? .13 : .05,(now-previous)/1000)
+    const dt=Math.min(game ? .12 : (index===0||onPad()) ? .13 : .05,(now-previous)/1000)
     if(!still&&now-previous<14){request();return}
     adapt(now-previous)
     previous=now
@@ -125,31 +122,19 @@ export function createStage(canvas,handle,mobile,reduced,reader,lost){
       if(!still)request()
       return
     }
-    // One continuous shot. Keep the last upper-stage frame on screen while
-    // the bay renderer takes over. No route change, poster or canvas reset.
-    if(!index||deploying){
-      const progress=arrival.draw(renderer,time,dt,still)
-      document.body.classList.add('ready')
-      if(deploying)canvas.dispatchEvent(new CustomEvent('arrival',{detail:progress}))
-      if(!still)request()
-      return
-    }
-    if(onPad()){
-      if(!still)prepareFlight()
+    if(!index||onPad()){
+      if(onPad()&&!still)prepareFlight()
       // A cold deep link may reach the pad before Earth has decoded.
       // Keep ignition, the engine cue and the flight clock together.
       if(pendingLift&&(nightReady||now>=pendingLift.deadline)){
-        launch.lift()
+        flight.lift()
         pendingLift.ignition?.()
         pendingLift=null
       }
-      if(launch.draw(renderer,time,dt,still)){
-        deploying=true
-        arrival.enter()
-        active=arrival
-      }
+      const progress=flight.draw(renderer,time,dt,still)
       document.body.classList.add('ready')
-      if(!still||deploying||launch.active())request()
+      if(onPad()&&progress>0)canvas.dispatchEvent(new CustomEvent('arrival',{detail:progress}))
+      if(!still||pendingLift||(onPad()&&flight.active()))request()
       return
     }
     const ease=still?1:1-Math.exp(-dt*9)
@@ -175,7 +160,7 @@ export function createStage(canvas,handle,mobile,reduced,reader,lost){
     if(!still||active.userData.playing?.())request()
   }
   function reset(){
-    if(!index)arrival?.reset()
+    if(!index)flight?.reset()
     if(index===8)studio?.reset()
     targetX=targetY=mx=my=0;targetZoom=1;document.body.classList.remove('turned');request()
   }
@@ -183,9 +168,8 @@ export function createStage(canvas,handle,mobile,reduced,reader,lost){
   function show(i){
     touches.clear()
     pendingLift=null
-    const arrived=i===0&&deploying
-    deploying=false
-    if(arrived){
+    // The URL catching up to the open panels is a UI change only.
+    if(i===0&&onPad()&&!game&&flight?.active()&&reader.hidden){
       index=0;drag=null
       request()
       return
@@ -206,18 +190,13 @@ export function createStage(canvas,handle,mobile,reduced,reader,lost){
       studio??=createStudio(scene.environment,request)
       active=studio;studio.enter();resize();return
     }
-    if(!index){
-      arrival??=createArrival(scene.environment,request,earthTexture())
-      active=arrival;arrival.finish();previous=performance.now()
+    if(!index||onPad()){
+      flight??=createFlight(scene.environment,earthTexture(),request)
+      active=flight
+      if(onPad())flight.enter()
+      else flight.finish()
+      previous=performance.now()
       drag=null;resize();return
-    }
-    if(onPad()){
-      // Prepare the next set while the rocket is on the pad.
-      arrival??=createArrival(scene.environment,request,earthTexture())
-      // Reuse the same GPU texture on both sides of the camera handoff.
-      launch??=createPad(scene.environment,night)
-      active=launch
-      launch.enter(i);drag=null;resize();return
     }
     active=models[i]??=factories[i](request)
     spin.add(active)
@@ -231,7 +210,7 @@ export function createStage(canvas,handle,mobile,reduced,reader,lost){
   }
   function turn(x,y,roll=0){
     if(!index){
-      arrival.move(x,y,roll)
+      flight.move(x,y,roll)
       document.body.classList.add('turned')
       return
     }
@@ -261,7 +240,7 @@ export function createStage(canvas,handle,mobile,reduced,reader,lost){
             const input=document.querySelector('#magnify')
             targetZoom=T.MathUtils.clamp(targetZoom*newLength/oldLength,.65,2)
             input.value=Math.round(targetZoom*100)
-            arrival.zoom(targetZoom)
+            flight.zoom(targetZoom)
           }
         }
         point.x=e.clientX;point.y=e.clientY
@@ -311,7 +290,7 @@ export function createStage(canvas,handle,mobile,reduced,reader,lost){
     previous=performance.now();resize();request()
   }
   return {show,reset,startGame,leave,
-    finish(){pendingLift=null;arrival?.finish();request()},
+    finish(){pendingLift=null;flight?.finish();request()},
     pause(value){paused=value;previous=performance.now();request()},
     move(x,y,pressed){if(!paused)game?.pointer(x,y,pressed)},
     steer(k,down){if(!paused||!down)game?.key(k,down)},
@@ -325,7 +304,7 @@ export function createStage(canvas,handle,mobile,reduced,reader,lost){
       request()
     },
     select(i){reset();active?.userData?.select?.(i)},flip(){targetY=Math.round(targetY/Math.PI)*Math.PI+Math.PI;targetX=0;request()},
-    zoom(v){targetZoom=v;if(!index)arrival?.zoom(v);request()},open(v){active?.userData?.open?.(v);request()},hover(x,y){mx=x;my=y},screen(i,on){active?.userData?.screen?.(i,on);request()},
+    zoom(v){targetZoom=v;if(!index)flight?.zoom(v);request()},open(v){active?.userData?.open?.(v);request()},hover(x,y){mx=x;my=y},screen(i,on){active?.userData?.screen?.(i,on);request()},
     key(k){if(k==='Enter'||k==='Escape')reset()
       else if(!index&&['q','e'].includes(k))turn(0,0,k==='q'?.22:-.22)
       else turn(k==='ArrowRight'?.28:k==='ArrowLeft'?-.28:0,k==='ArrowDown'?.28:k==='ArrowUp'?-.28:0)}}

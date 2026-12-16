@@ -1,18 +1,14 @@
-import {radius as joinRadius,speed as joinSpeed} from './flight-path.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {spacecraft} from './launch.js'
 
 const {lerp,smoothstep:ease}=T.MathUtils
-const X=new T.Vector3(1,0,0),Y=new T.Vector3(0,1,0),Z=new T.Vector3(0,0,1)
-const turn=(axis,a)=>new T.Quaternion().setFromAxisAngle(axis,a)
+const folded=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/2)
 const hatch=.28
 const metal=(color,m=.77,r=.32)=>new T.MeshStandardMaterial({color,metalness:m,roughness:r})
 const lit=color=>new T.MeshBasicMaterial({color})
 
-// The close shot uses the exact upper stage from the pad. Recess its
-// illustrative closed hatch in local hull coordinates. The moving shutter,
-// rails, and folded payload occupy the resulting volume.
+// Cut the opening in the launch vehicle's baked hull, before the first
+// frame. The shutter and the payload ride in this bay from the pad.
 function openHull(ship){
   ship.traverse(o=>{
     if(!o.isMesh)return
@@ -144,49 +140,11 @@ function payloadBay(frame){
   }
 }
 
-function engines(ship){
-  const burn=new T.Group();ship.add(burn)
-  const jet=new T.ShaderMaterial({
-    transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
-    uniforms:{t:{value:0},level:{value:1}},
-    vertexShader:`varying vec2 v;void main(){
-      v=uv;
-      vec4 p=modelViewMatrix*vec4(0.,position.y,0.,1.);
-      p.xy+=normalize(vec2(modelViewMatrix[1].y,-modelViewMatrix[1].x))*position.x;
-      gl_Position=projectionMatrix*p;
-    }`,
-    fragmentShader:`
-      varying vec2 v;
-      uniform float t,level;
-      void main(){
-        float y=1.-v.y;
-        float d=abs(v.x-.5);
-        float shear=sin(74.*v.x+28.*y-t*59.)*sin(31.*y+t*9.);
-        float core=exp(-pow(d/(.066+.046*y+.009*shear),2.));
-        vec3 color=mix(vec3(.98,.99,1.),vec3(.04,.26,.98),smoothstep(.12,.68,y));
-        color*=core*(1.91+.34*shear);
-        color+=vec3(.06,.33,.98)*exp(-10.*d);
-        gl_FragColor=vec4(color,level*(1.-smoothstep(.18,1.,y)));
-      }`
-  })
-  const geo=new T.PlaneGeometry(30,55)
-  geo.translate(0,-27.5,0)
-  const stream=new T.Mesh(geo,jet);burn.add(stream)
-  burn.position.y=-27.25
-  return t=>{
-    const fade=1-ease(t,0,.8)
-    burn.visible=fade>0
-    jet.uniforms.level.value=fade
-    jet.uniforms.t.value=t
-    burn.scale.y=.08+.92*fade
-  }
-}
-
 // A soft-edged, moving occlusion plane is attached to the hatch. Every
 // rigid section of the folded satellite crosses it at the same depth.
 function bayShadow(craft){
   const plane=new T.Vector4(0,0,0,1)
-  const normal=new T.Vector3()
+  const normal=new T.Vector3(),origin=new T.Vector3()
   const finishes=new Map()
   craft.traverse(o=>{
     if(!o.isMesh)return
@@ -214,80 +172,61 @@ function bayShadow(craft){
   })
   return (frame,t)=>{
     if(t>4.5){plane.set(0,0,0,1);return}
-    normal.set(0,0,1).applyQuaternion(frame.quaternion)
-    plane.set(normal.x,normal.y,normal.z,-normal.dot(frame.position)-4.14)
+    frame.getWorldDirection(normal)
+    frame.getWorldPosition(origin)
+    plane.set(normal.x,normal.y,normal.z,-normal.dot(origin)-4.14)
   }
 }
 
-// The camera lives at the origin of the orbital scene. Transform the whole
-// release mechanism through its view matrix so the distant Earth and the
-// glide from the previous shot remain continuous. Units here are metres.
-export function deployment(scene,craft){
-  const frame=new T.Group(),upper=spacecraft()
-  openHull(upper)
-  upper.rotation.y=-hatch
-  scene.add(frame);frame.add(upper)
-  const shutter=payloadBay(frame),cutoff=engines(upper)
-  const start=new T.PerspectiveCamera(),focus=new T.Vector3()
-  const local=new T.Vector3(),view=new T.Quaternion(),goal=new T.Quaternion()
-  const zero=new T.Vector3()
-  const sun=new T.DirectionalLight(0xffeed8,0),blue=new T.DirectionalLight(0xa2c7ff,0)
-  scene.add(sun,blue)
-  const shade=bayShadow(craft)
-  const basis=turn(Z,-1.33).multiply(turn(Y,-.66+hatch))
-
+// This mount never detaches from the upper stage. Blend the tracking
+// camera into a short orbit around the real hatch, then track the payload.
+export function deployment(upper,craft,camera){
+  openHull(upper.userData.hull)
+  const mount=new T.Group()
+  mount.rotation.y=hatch
+  upper.add(mount)
+  const shutter=payloadBay(mount),shade=bayShadow(craft)
+  const origin=new T.Vector3(),focus=new T.Vector3(),local=new T.Vector3()
+  const basis=new T.Quaternion(),view=new T.Quaternion(),goal=new T.Quaternion()
+  const angles=new T.Euler(0,0,0,'ZXY')
   return (t,portrait,finalPosition,finalRotation)=>{
-    if(t>=8.55){
-      frame.visible=false
-      sun.intensity=blue.intensity=0
-      shade(frame,t)
-      craft.visible=true
-      craft.position.copy(finalPosition);craft.quaternion.copy(finalRotation)
-      return
-    }
+    shade(mount,t)
+    if(t>=8.55)return
+    shutter(t)
+    if(t<-.84){craft.visible=false;return}
     const arc=ease(t,1.93,5.45)
     const locked=ease(t,2.56,3.58)
     const exit=ease(t,4.75,6.68)
     const coast=ease(t,5.32,8.55)
     const release=Math.max(0,t-2.59)
     const path=1.76+2.82*release+.94*release*release
-    const scaleX=1+portrait*.78
-    const r=joinRadius*scaleX
-    start.position.set(r*Math.sin(1.11),-r*.49,r*Math.cos(1.11))
-    start.lookAt(zero)
-    start.rotateZ(.04-.28*portrait)
-    const startDistance=start.position.length()
-    const relative=start.quaternion.clone().invert()
-    sun.position.set(4,4,-10).applyQuaternion(relative)
-    blue.position.set(-3,6,10).applyQuaternion(relative)
-    sun.intensity=7.16*(1-ease(t,.08,2.7))
-    blue.intensity=2.6*(1-ease(t,.08,2.7))
-    view.copy(relative).multiply(basis)
-    // Circle from behind the tail to a three-quarter view into the slot.
-    const yaw=.28+.68*arc
-    const pitch=.19+.71*arc
+    const away=ease(t,5.11,8.5)
+    // Keep turning past the payload until the ship is behind the camera.
+    const yaw=.28+.68*arc+1.43*away
+    const pitch=.19+.71*arc-.71*away
     const bank=.056+.19*arc
-    goal.setFromEuler(new T.Euler(pitch,-yaw,bank,'ZXY'))
-    view.slerp(goal,ease(t,0,2.05))
+    mount.getWorldPosition(origin)
+    mount.getWorldQuaternion(basis)
+    // Compute the starting bearing from this frame's actual chase camera.
+    // Both turns and the dolly overlap engine cutoff.
+    view.copy(camera.quaternion).invert().multiply(basis)
+    goal.setFromEuler(angles.set(pitch,-yaw,bank))
+    view.slerp(goal,ease(t,-.84,2.05))
     const close=6.35+portrait*6.36
-    const u=T.MathUtils.clamp(t/2.23,0,1)
-    const approach=ease(t,0,2.23)+joinSpeed*2.23/Math.log(startDistance/close)*u*(1-u)**2
+    const approach=ease(t,-.48,2.23)
     const pull=(1.12+portrait*.7)*arc
-    const distance=close*Math.pow(startDistance/close,1-approach)+pull+exit*(4.12+portrait*1.31)
+    const distance=close*Math.pow(camera.position.distanceTo(origin)/close,1-approach)+pull+exit*(4.12+portrait*1.31)
     focus.set(0,ease(t,0,1.8),lerp(4.3*approach,path,locked))
-    // Once clear of the airframe, continue the orbit around the satellite
-    // rather than freezing or deleting the carrier at the edge of the frame.
-    const away=ease(t,5.11,7.29)
-    frame.quaternion.copy(view)
-    if(away>0)frame.quaternion.setFromEuler(new T.Euler(pitch-.19*away,-yaw-.97*away,bank,'ZXY'))
-    frame.position.copy(focus).applyQuaternion(frame.quaternion).negate()
-    frame.position.z-=distance
-    frame.visible=t<7.75
-    shade(frame,t)
-    shutter(t);cutoff(t)
+    camera.quaternion.copy(view).invert().premultiply(basis)
+    camera.position.copy(focus).applyQuaternion(basis).add(origin)
+    camera.translateZ(distance)
+
+    // The payload and planet share camera space. Project the actual rail
+    // point into that space until the satellite has cleared the vehicle.
     craft.visible=t>=1.85
-    local.set(0,1.123,path).applyQuaternion(frame.quaternion).add(frame.position)
+    local.set(0,1.123,path).sub(focus).applyQuaternion(view)
+    local.z-=distance
     craft.position.copy(local).lerp(finalPosition,coast)
-    craft.quaternion.copy(view).multiply(turn(X,-Math.PI/2)).slerp(finalRotation,coast)
+    craft.quaternion.copy(view).multiply(folded).slerp(finalRotation,coast)
   }
 }
