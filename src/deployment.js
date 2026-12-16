@@ -133,7 +133,7 @@ function payloadBay(frame){
   strip.position.set(-1,.42,3.95)
   shell.add(strip)
   return t=>{
-    const opened=ease(t,1.91,2.66)*(1-ease(t,4.08,4.84))
+    const opened=ease(t,1.48,2.36)*(1-ease(t,4.08,4.84))
     shutter.position.y=1.43*opened
     shutter.visible=opened<.998
     strip.intensity=1.71*opened*(1-ease(t,3.38,4.5))
@@ -187,18 +187,19 @@ export function deployment(upper,craft,camera){
   upper.add(mount)
   const shutter=payloadBay(mount),shade=bayShadow(craft)
   const origin=new T.Vector3(),focus=new T.Vector3(),local=new T.Vector3()
-  const basis=new T.Quaternion(),view=new T.Quaternion(),goal=new T.Quaternion()
+  const basis=new T.Quaternion(),inverse=new T.Quaternion(),view=new T.Quaternion(),goal=new T.Quaternion()
   const angles=new T.Euler(0,0,0,'ZXY')
-  return (t,portrait,finalPosition,finalRotation)=>{
+  return (t,portrait,finalPosition,finalRotation,aim)=>{
     shade(mount,t)
     if(t>=8.55)return
     shutter(t)
-    if(t<-.84){craft.visible=false;return}
-    const arc=ease(t,1.93,5.45)
-    const locked=ease(t,2.56,3.58)
+    const chaseStart=-2.15
+    if(t<chaseStart){craft.visible=false;return}
+    const arc=ease(t,1.14,5.45)
+    const locked=ease(t,2.12,3.35)
     const exit=ease(t,4.75,6.68)
     const coast=ease(t,5.32,8.55)
-    const release=Math.max(0,t-2.59)
+    const release=Math.max(0,t-2.15)
     const path=1.76+2.82*release+.94*release*release
     const away=ease(t,5.11,8.5)
     // Keep turning past the payload until the ship is behind the camera.
@@ -211,19 +212,23 @@ export function deployment(upper,craft,camera){
     // Both turns and the dolly overlap engine cutoff.
     view.copy(camera.quaternion).invert().multiply(basis)
     goal.setFromEuler(angles.set(pitch,-yaw,bank))
-    view.slerp(goal,ease(t,-.84,2.05))
+    view.slerp(goal,ease(t,chaseStart,2.05))
     const close=6.35+portrait*6.36
-    const approach=ease(t,-.48,2.23)
+    const approach=ease(t,chaseStart,2.22)**1.25
     const pull=(1.12+portrait*.7)*arc
-    const distance=close*Math.pow(camera.position.distanceTo(origin)/close,1-approach)+pull+exit*(4.12+portrait*1.31)
-    focus.set(0,ease(t,0,1.8),lerp(4.3*approach,path,locked))
+    const distance=close*Math.pow(camera.position.distanceTo(aim)/close,1-approach)+pull+exit*(4.12+portrait*1.31)
+    // Keep the moving chase target in hatch coordinates. Re-centering on
+    // the ship here would cancel the final part of the separation move.
+    focus.copy(aim).sub(origin).applyQuaternion(inverse.copy(basis).invert())
+    focus.y+=ease(t,0,1.8)
+    focus.z+=lerp(4.3*approach,path,locked)
     camera.quaternion.copy(view).invert().premultiply(basis)
     camera.position.copy(focus).applyQuaternion(basis).add(origin)
     camera.translateZ(distance)
 
     // The payload and planet share camera space. Project the actual rail
     // point into that space until the satellite has cleared the vehicle.
-    craft.visible=t>=1.85
+    craft.visible=t>=1.42
     local.set(0,1.123,path).sub(focus).applyQuaternion(view)
     local.z-=distance
     craft.position.copy(local).lerp(finalPosition,coast)

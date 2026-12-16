@@ -356,9 +356,13 @@ export function launchSite(){
     stack.position.set(arc,7.3+rise,0)
     stack.rotation.z=-tilt
     pad.visible=sec<orbitalEntry
-    booster.position.set(-6*split*split,36-28*split*split-5*split,-5*split*split)
+    // Keep the separated booster falling in world space while the upper
+    // stage pitches over. Let it leave the frame before hiding its meshes.
+    const drop=17*Math.max(0,split-.42)**2
+    booster.position.set(-6*split*split+drop*Math.sin(tilt),
+      36-28*split*split-5*split-drop*Math.cos(tilt),-5*split*split)
     booster.rotation.z=1.81*smooth(split,0,2.73)
-    booster.visible=sec<9.14
+    booster.visible=sec<bayApproach
     upper.rotation.y=-.53+.67*smooth(sec,3.6,7.3)-.8*smooth(sec,7.8,bayApproach)
     rail.position.x=-6.9*smooth(sec,0,1.14)
     const burn=progress<0?0:(.26+.74*smooth(sec,0,.53))*(1-smooth(sec,7.12,7.54))

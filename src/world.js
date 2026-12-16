@@ -432,10 +432,10 @@ export function createFlight(environment,night,request){
       // Track the hot-stage ring through separation, then move alongside
       // the upper stage. Portrait keeps the pitch steeper on screen.
       const q=smooth(u,orbitalEntry,7.49),follow=smooth(u,7.88,9.45)
-      const pass=smooth(u,9.28,bayApproach+.63)
-      const a=-.73+.85*q+.27*follow+.72*pass
-      const height=58+4*q+36*follow
-      const r=(191-14*q-92*follow-19*pass)*(1+portrait*(.15+.26*q+.37*follow))
+      const pass=smooth(u,8.43,bayApproach+.63)
+      const a=-.73+.85*q+.27*follow+.38*pass
+      const height=58+4*q+36*smooth(u,7.88,10.44)
+      const r=(191-14*q-91*smooth(u,7.45,10.39)-16*pass)*(1+portrait*(.15+.26*q+.37*follow))
       aim.copy(pad.userData.target(height))
       camera.position.set(aim.x+r*Math.sin(a),aim.y+r*(.43-.65*q+.08*follow-.35*pass),r*Math.cos(a))
       camera.fov=50-4*follow+pass*4
@@ -461,7 +461,15 @@ export function createFlight(environment,night,request){
       sky(t,camera,u)
     }
     orbit.update(sec)
-    deploy?.(age,portrait,orbit.orbitPosition,orbit.orbitRotation)
+    deploy?.(age,portrait,orbit.orbitPosition,orbit.orbitRotation,aim)
+    // Let the nose travel up and across the screen as the booster drops.
+    // Ease the framing onto the hatch before the payload becomes visible.
+    const lead=smooth(u,8.95,10.9)*(1-smooth(u,10.9,12.94))
+    if(lead){
+      const drift=camera.position.distanceTo(aim)*lead
+      camera.translateX(-drift*(.109-.085*portrait))
+      camera.translateY(-drift*.092)
+    }
     camera.updateProjectionMatrix()
     const high=smooth(u,4.3,7.08)
     sun.color.copy(dawn).lerp(light,high)

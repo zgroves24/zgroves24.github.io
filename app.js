@@ -507,7 +507,7 @@ function land(){
 }
 $('#space').addEventListener('arrival',e=>{
   if(page!=='launch'||!body.classList.contains('launching'))return
-  if(arrivalCue===0&&e.detail>=.245){arrivalCue=1;sound.cue('flip')}
+  if(arrivalCue===0&&e.detail>=.186){arrivalCue=1;sound.cue('flip')}
   if(arrivalCue===1&&e.detail>=.64){arrivalCue=2;sound.cue('flight')}
   if(e.detail>=1&&location.hash!=='#orbit')location.hash='orbit'
 })
@@ -692,7 +692,7 @@ function fallback(){
   else render()
 }
 render()
-import('./assets/orbit/stage.js?v=11').then(({createStage})=>{
+import('./assets/orbit/stage.js?v=12').then(({createStage})=>{
   stage=createStage($('#space'),model,mobile,reduced,reader,fallback)
   if(!round)stage.show(index)
   if(index===8)stage.role(role)
