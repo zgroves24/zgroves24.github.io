@@ -135,7 +135,7 @@ function makeSound(){
 const sound=makeSound()
 function mountGallery(){
   const shots=[
-    ['rush','Carrying the puck for Alabama','On the ice','I play for Alabama’s ACHA Division III team. As captain, I’m usually the one talking with our coaches about what the guys are seeing on the ice.'],
+    ['rush','Carrying the puck for Alabama','On the ice','I play Alabama hockey. As captain, I’m usually the one talking with our coaches about what the guys are seeing on the ice.'],
     ['bench','Greeting teammates at the bench','Behind the bench','I helped recruit our head coach and assistant coach. Once we knew who we wanted behind the bench, I worked on negotiating both contracts.'],
     ['tunnel','Heading out onto the ice','Game day','For a road game, I’m working on travel and making sure everyone’s eligible to play. For a home game, one of the first things I have to figure out is when we can get the ice.'],
     ['shot','Following through on a shot','The season budget','Ice time, travel and coaching all come out of our season budget. Our treasurers and I manage more than $150,000 over the course of the year.']
